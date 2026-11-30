@@ -71,9 +71,13 @@ input{font:inherit;font-size:20px;padding:10px 12px;border-radius:10px;border:1p
 .host .wave i{display:block;width:6px;height:8px;background:#b01224;border-radius:3px;animation:hw .9s ease-in-out infinite}
 .host .wave i:nth-child(2){animation-delay:.12s}.host .wave i:nth-child(3){animation-delay:.24s}.host .wave i:nth-child(4){animation-delay:.36s}.host .wave i:nth-child(5){animation-delay:.48s}
 @keyframes hw{0%,100%{height:8px}50%{height:34px}}
-.host .ctl{position:absolute;right:2vw;bottom:2vh;display:flex;gap:8px;opacity:.3;transition:opacity .2s}
+.host .ctl{position:absolute;right:2vw;bottom:2vh;display:flex;gap:10px;opacity:.85;transition:opacity .2s;z-index:3}
 .host .ctl:hover{opacity:1}
-.host .ctl button{font:inherit;font-size:15px;background:#1b1b22;color:#ddd;border:1px solid #333;border-radius:10px;padding:8px 14px;cursor:pointer}
+.host .ctl button{font:inherit;font-size:20px;font-weight:700;background:#1b1b22d0;color:#eee;border:1px solid #555;border-radius:12px;padding:12px 20px;cursor:pointer}
+.host .ctl button#hSkip{background:#b01224d0;border-color:#d33}
+.host.on:not(.ready){cursor:pointer}
+.go{font-size:30px!important;padding:18px 36px!important;border-radius:16px!important;box-shadow:0 6px 24px #0006}
+.gorow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .host .pg{position:absolute;left:2vw;bottom:2.4vh;font-size:14px;color:#666;letter-spacing:.2em}
 
 /* 진행자 사진이 있을 때: 사진을 화면 가득, 글은 왼쪽, 자막은 아래 */
@@ -188,7 +192,7 @@ input{font:inherit;font-size:20px;padding:10px 12px;border-radius:10px;border:1p
 <div class="host" id="host"><div class="bg" id="hBg"></div><div class="man" id="hMan"></div><div class="shade"></div><div class="fig"><div class="glow"></div><div id="hostFig"></div></div>
 <div class="side"><div class="ttl" id="hTtl"></div><div class="big" id="hBig"></div><div class="sub" id="hSub"></div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="pg" id="hPg"></div>
-<div class="ctl"><button id="hPrev">◀ 이전</button><button id="hNext">다음 ▶</button><button id="hStop">✕ 닫기</button></div></div>
+<div class="ctl"><button id="hPrev">◀ 이전</button><button id="hNext">다음 ▶</button><button id="hSkip">건너뛰기 ⏭</button><button id="hStop">✕</button></div></div>
 <div class="mini" id="mini"><div class="mt" id="miniT"></div><div class="mf" id="miniFig"></div></div>
 <script>
 var PIN = '', S = null, NOW = 0, off = 0, D = null, IMG = {}, ANS = {}, busy = false, tab = 'home', last = '';
@@ -295,18 +299,20 @@ function played(i) { if (i === 0) return S.mem.sc.some(function (s) { return s.l
 function drawMem() {
   var m = S.mem, n = D.mem.length;
   $('memRounds').innerHTML = D.mem.map(function (x, i) { return '<button class="b ' + (m.r === i ? '' : 'g') + '" data-r="' + i + '">' + (i + 1) + '라운드</button>'; }).join('');
-  $('memRounds').querySelectorAll('button').forEach(function (b) { b.onclick = function () { memStart(+b.dataset.r); }; });
+  $('memRounds').querySelectorAll('button').forEach(function (b) { b.onclick = function () { memGo(+b.dataset.r); }; });
   var x = D.mem[m.r];
   $('memInfo').textContent = '외우는 시간 ' + x.show + '초 · 표시 시간 ' + x.mark + '초 · 바뀐 곳 ' + x.n + '곳 · 맞힘 +1 / 헛짚음 −1';
   var M = $('memMain');
-  if (S.g !== 'mem' || m.ph === 'idle') M.innerHTML = '<div class="mut" style="font-size:22px">라운드 버튼을 누르면 칠판에 원본 그림이 전체 화면으로 나오고, 시간이 끝나면 저절로 사라지면서 태블릿에 바뀐 그림이 나갑니다.</div>';
+  var nr = memNext();
+  if (S.g !== 'mem' || m.ph === 'idle') M.innerHTML = '<div class="gorow">' + (nr < n ? '<button class="b go" id="memGo">▶ ' + rn(nr) + ' 시작</button>' : '<button class="b y go" id="memNextG">다음 게임 ▶ ② 비밀 코드</button>') + '<span class="mut" style="font-size:20px">누르면 칠판에 원본 그림이 ' + x.show + '초 동안 나오고, 끝나면 저절로 태블릿에 바뀐 그림이 나갑니다.</span></div>';
   else if (m.ph === 'show') { M.innerHTML = '<div class="row"><h2 style="margin:0">' + rn(m.r) + ' · 원본 공개 중</h2><span class="timer huge" style="margin-left:auto;font-size:60px" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>'; img('m' + m.r + 'b'); img('m' + m.r + 'a').then(function (u) { if (S.mem.ph === 'show') full(true, u, fmt(left(S.mem))); }); }
   else if (m.ph === 'open') M.innerHTML = '<div class="row"><h2 style="margin:0">' + rn(m.r) + ' · 바뀐 그림 · 태블릿에서 표시 중</h2><span class="timer" style="margin-left:auto;font-size:60px" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>' +
       '<div style="margin-top:10px;text-align:center"><img id="memOpenImg" style="max-width:100%;max-height:62vh;border-radius:12px;display:inline-block"></div>' +   // 2026-11-27: 칠판에도 바뀐 그림(정답 표시 없이)
       '<div class="chips" style="margin-top:12px">' + m.who.map(function (t) { return '<span class="chip ' + (m.subs[t] ? 'ok' : '') + '">' + nm(t) + (m.subs[t] ? ' ✅ 제출' : ' … 표시 중') + '</span>'; }).join('') + '</div>' +
       '<div class="row" style="margin-top:12px"><button class="b r" id="memClose">지금 마감</button></div>';
   else if (m.ph === 'done') {
-    M.innerHTML = '<div class="row"><h2 style="margin:0">' + rn(m.r) + ' 정답</h2><span class="mut">빨간 원 = 바뀐 곳 · 색 점 = 모둠 표시(흐린 점은 헛짚음)</span><span style="margin-left:auto" class="row"><button class="b g" id="memA">원본 보기</button><button class="b g" id="memB">바뀐 그림 보기</button></span></div>' +
+    M.innerHTML = '<div class="row"><h2 style="margin:0">' + rn(m.r) + ' 정답</h2><span class="mut">빨간 원 = 바뀐 곳 · 색 점 = 모둠 표시(흐린 점은 헛짚음)</span><span style="margin-left:auto" class="row"><button class="b g" id="memA">원본 보기</button><button class="b g" id="memB">바뀐 그림 보기</button>' +
+      (nr < n ? '<button class="b go" id="memGo">▶ ' + rn(nr) + ' 시작</button>' : '<button class="b y go" id="memNextG">다음 게임 ▶ ② 비밀 코드</button>') + '</span></div>' +
       '<div class="chips" style="margin:10px 0">' + m.who.map(function (t) { var r = m.subs[t]; return '<span class="chip">' + nm(t) + ' ' + (r ? '맞힘 ' + r.hit + ' · 헛짚음 ' + r.wrong + ' → <b style="color:var(--gold)">' + r.sc + '점</b>' : '미제출 0점') + '</span>'; }).join('') + '</div>' +
       '<div class="stage" id="memStage"></div>';
     memShow('b');
@@ -314,10 +320,18 @@ function drawMem() {
   }
   if ($('memOpenImg')) img('m' + m.r + 'b').then(function (u) { var e = $('memOpenImg'); if (e && S.mem.ph === 'open') e.src = u; });
   if ($('memClose')) $('memClose').onclick = function () { act('memDone'); };
+  if ($('memGo')) $('memGo').onclick = function () { memGo(nr); };
+  if ($('memNextG')) $('memNextG').onclick = function () { nextGame('code'); };
   var rows = [0, 1, 2, 3].map(function (t) { var s = m.sc[t] || []; return '<tr><td class="tn">' + nm(t) + '</td><td>' + nv(s[0]) + '</td><td>' + nv(s[1]) + '</td><td>' + nv(s[2]) + '</td><td>' + (S.adj[0][t] ? (S.adj[0][t] > 0 ? '+' : '') + S.adj[0][t] : '') + '</td><td><b>' + memRaw(t) + '</b></td><td class="rank">' + (played(0) ? ranks(memRaw, memTb)[t] + '위' : '') + '</td></tr>'; });
   $('memTable').innerHTML = '<table><tr><th></th><th>1R</th><th>2R</th><th>3R</th><th>조정</th><th>합계</th><th>순위</th></tr>' + rows.join('') + '</table><p class="mut">합계가 같으면 3라운드 점수가 높은 모둠이 앞섭니다.</p>';
 }
 function rn(r) { return (r + 1) + '라운드'; }
+function memDoneR(r) { return S.mem.sc.some(function (s) { return s[r] !== undefined; }); }
+function memNext() { for (var r = 0; r < D.mem.length; r++) if (!memDoneR(r)) return r; return D.mem.length; }
+function memGo(r) {     // 확인 창 없이 네 모둠 모두로 바로 시작 (이미 한 라운드를 다시 할 때만 묻기)
+  var go = function () { img('m' + r + 'a').then(function () { act('memShow', { r: r, who: [0, 1, 2, 3] }); }); };
+  if (memDoneR(r)) modal(rn(r) + '을 다시 할까요?', '<p style="color:var(--bad)">이 라운드 점수가 새로 매겨집니다.</p>').then(function (y) { if (y) go(); }); else go();
+}
 function memShow(which) {
   var m = S.mem;
   Promise.all([img('m' + m.r + which), ans('mem', m.r)]).then(function (a) {
@@ -345,19 +359,34 @@ function drawCode() {
   $('codeQs').innerHTML = D.code.qs.map(function (x, i) { return '<button class="b ' + (c.q === i && S.g === 'code' ? '' : 'g') + '" data-q="' + i + '">' + (i < n - 1 ? (i + 1) + '번' : '연장') + '</button>'; }).join('');
   $('codeQs').querySelectorAll('button').forEach(function (b) { b.onclick = function () { codeStart(+b.dataset.q); }; });
   var M = $('codeMain'), hi = [];
-  if (S.g !== 'code' || c.ph === 'idle') M.innerHTML = '<div class="mut" style="font-size:22px">문제 번호를 누르면 태블릿과 칠판에 조건이 나옵니다. 제한 시간 4분 · 먼저 맞힌 모둠부터 4·3·2·1점 · 틀리면 40초 잠김.</div>';
+  var nq = codeNext();
+  var goBtn = nq.q >= 0 ? '<button class="b go" id="codeGo">▶ ' + (nq.q < n - 1 ? (nq.q + 1) + '번 문제' : '연장 문제') + ' 열기</button>' : '<button class="b y go" id="codeNextG">다음 게임 ▶ ③ 울타리 치기</button>';
+  if (S.g !== 'code' || c.ph === 'idle') M.innerHTML = '<div class="gorow">' + goBtn + '<span class="mut" style="font-size:20px">태블릿과 칠판에 조건이 나옵니다 · 4분 · 먼저 맞힌 모둠부터 4·3·2·1점 · 틀리면 40초 잠김</span></div>';
   else {
     M.innerHTML = '<div class="row"><h2 style="margin:0">' + (c.q < n - 1 ? (c.q + 1) + '번 문제' : '연장 문제') + '</h2>' + (c.ph === 'open' ? '<span class="timer" style="margin-left:auto;font-size:54px" data-t0="' + c.t0 + '" data-dur="' + c.dur + '"></span><button class="b g" id="cMore">+1분</button><button class="b r" id="cClose">마감</button>' : '<span class="mut" style="margin-left:auto">마감</span>') + '</div>' +
       '<ol class="q">' + D.code.qs[c.q].text.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
       '<div class="chips" style="margin-top:14px">' + c.who.map(function (t) { var i = c.solved.findIndex(function (x) { return x.t === t; }), lk = (c.lock[t] || 0) > nowS(); return '<span class="chip ' + (i >= 0 ? 'ok' : lk ? 'lk' : '') + '">' + nm(t) + (i >= 0 ? ' ✅ ' + (i + 1) + '등 (' + fmt(Math.round(c.solved[i].at / 1000)) + ')' : lk ? ' 🔒 잠김' : '') + (c.wrong[t] ? ' · 오답 ' + c.wrong[t] : '') + '</span>'; }).join('') + '</div>' +
-      (c.ph === 'done' ? '<div id="cAns" style="margin-top:14px"></div>' : '');
+      (c.ph === 'done' ? '<div id="cAns" style="margin-top:14px"></div><div class="gorow">' + goBtn + '</div>' : '');
     if (c.ph === 'done') ans('code', c.q).then(function (a) { var el = $('cAns'); if (!el) return; el.innerHTML = '<h3>정답</h3><div class="row">' + a.ans.map(function (k) { return '<div style="width:90px">' + cardHtml(D.code.deck[k - 1], true) + '</div>'; }).join('') + '</div>'; drawDeck(a.ans); });
     if ($('cMore')) { $('cMore').onclick = function () { act('codeMore'); }; $('cClose').onclick = function () { act('codeDone'); }; }
+  }
+  if ($('codeGo')) $('codeGo').onclick = function () { codeGo(nq.q, nq.who); };
+  if ($('codeNextG')) $('codeNextG').onclick = function () { nextGame('loop'); };
+  {
   }
   drawDeck([]);
   var rows = [0, 1, 2, 3].map(function (t) { var p = c.pts[t] || []; return '<tr><td class="tn">' + nm(t) + '</td>' + D.code.qs.map(function (x, i) { return '<td>' + nv(p[i]) + '</td>'; }).join('') + '<td>' + (S.adj[1][t] || '') + '</td><td><b>' + codeRaw(t) + '</b></td><td class="rank">' + (played(1) ? ranks(codeRaw, codeTb)[t] + '위' : '') + '</td></tr>'; });
   $('codeTable').innerHTML = '<table><tr><th></th>' + D.code.qs.map(function (x, i) { return '<th>' + (i < n - 1 ? (i + 1) + '번' : '연장') + '</th>'; }).join('') + '<th>조정</th><th>합계</th><th>순위</th></tr>' + rows.join('') + '</table>';
 }
+function codeDoneQ(q) { return S.code.pts.some(function (p) { return p[q] !== undefined; }); }
+function codeNext() {   // 아직 안 한 문제 → 다 했으면 동점일 때만 연장 → 없으면 -1
+  var n = D.code.qs.length;
+  for (var q = 0; q < n - 1; q++) if (!codeDoneQ(q)) return { q: q, who: [0, 1, 2, 3] };
+  var tie = tiedTeams(codeRaw);
+  if (!codeDoneQ(n - 1) && tie.length) return { q: n - 1, who: tie };
+  return { q: -1 };
+}
+function codeGo(q, who) { act('codeOpen', { q: q, who: who, dur: 240 }).then(function () { if (HV.readQ) readQuestion(q); }); }
 function drawDeck(h) { $('codeDeck').innerHTML = D.code.deck.map(function (c) { return cardHtml(c, h.indexOf(c.n) >= 0); }).join(''); }
 function codeStart(q) {
   var n = D.code.qs.length, def = q === n - 1 ? tiedTeams(codeRaw) : [0, 1, 2, 3];
@@ -585,7 +614,7 @@ function NAR(key) {
     ['', '마지막 게임입니다. 그럼, 울타리 치기를 시작하겠습니다.']] };
   return null;
 }
-var H = { L: null, i: 0, cur: null };
+var H = { L: null, i: 0, cur: null, key: '' };
 // 제목 카드 그림(GitHub 폴더): 미리 불러 두고, 아직 없거나 못 불러온 카드는 그 줄을 보통 화면으로 보여 줌
 var CARDS = {};
 function cardOk(u) { if (!(u in CARDS)) { CARDS[u] = false; var i = new Image(); i.onload = function () { CARDS[u] = true; }; i.src = u; } return CARDS[u]; }
@@ -593,14 +622,14 @@ if (window.API_URL) ['host_title.webp', 'title_mem.webp', 'title_code.webp', 'ti
 function hostOpen(key) {
   var n = NAR(key); if (!n) return;
   hostInit().then(function () {
-    $('hostFig').innerHTML = hostFig(); $('hTtl').textContent = n.t; H.L = n.L; H.i = 0;
+    $('hostFig').innerHTML = hostFig(); $('hTtl').textContent = n.t; H.L = n.L; H.i = 0; H.key = key;
     $('host').classList.toggle('cine', !!HOSTBG); if (HOSTBG) $('hBg').style.backgroundImage = 'url(' + HOSTBG + ')';
     $('host').classList.remove('ready'); $('host').classList.add('on'); hostLine();
   });
 }
 function hostLine() {
   if (!H.L) return;
-  if (H.i >= H.L.length) { setTimeout(hostClose, 900); return; }
+  if (H.i >= H.L.length) { var k0 = H.key; H.L = null; setTimeout(function () { hostClose(); afterNar(k0); }, 700); return; }
   var ln = H.L[H.i], my = H.i;
   $('hBig').innerHTML = ln[0] || ''; $('hSub').textContent = ln[1]; $('hPg').textContent = (H.i + 1) + ' / ' + H.L.length;
   var card = !!(ln[2] && HOSTBG && cardOk(ln[2])); $('host').classList.toggle('card', card);
@@ -628,9 +657,18 @@ function droneOff() { if (!DR) return; var d = DR; DR = null; try { d.g.gain.lin
 $('hNext').onclick = function (e) { e.stopPropagation(); if (!H.L) return; H.i++; hostLine(); };
 $('hPrev').onclick = function (e) { e.stopPropagation(); if (!H.L) return; H.i = Math.max(0, H.i - 1); hostLine(); };
 $('hStop').onclick = function (e) { e.stopPropagation(); hostClose(); };
+$('hSkip').onclick = function (e) { e.stopPropagation(); hostSkip(); };
+function hostSkip() { var k = H.key; hostClose(); afterNar(k); }
+// 설명이 끝나면(또는 건너뛰면) 바로 다음 단계로: 오프닝 → 기억의 방 설명 → 기억의 방 화면 / 게임 설명 → 그 게임 화면
+function gotoTab(s) { var b = document.querySelector('.tab[data-s="' + s + '"]'); if (b) b.click(); }
+function afterNar(k) {
+  if (k === 'intro') { gotoTab('mem'); if (!played(0)) setTimeout(function () { hostOpen('mem'); }, 400); }
+  else if (k === 'mem' || k === 'code' || k === 'loop') gotoTab(k);
+}
+function nextGame(g) { gotoTab(g); setTimeout(function () { hostOpen(g); }, 300); }
 document.addEventListener('keydown', function (e) {
   if (!H.L) { if (e.key === 'Escape' && $('host').classList.contains('ready')) hostClose(); return; }
-  if (e.key === 'Escape') hostClose();
+  if (e.key === 'Escape') hostSkip();
   else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); H.i++; hostLine(); }
   else if (e.key === 'ArrowLeft') { H.i = Math.max(0, H.i - 1); hostLine(); }
 });
@@ -643,7 +681,9 @@ function splash() {
   if ([0, 1, 2].some(played) || H.L) return;
   hostOpen('intro');                    // 2026-11-25: 누르지 않아도 바로 오프닝 (소리가 막히면 say()가 '누르면 시작'으로 바꿈)
 }
-$('host').addEventListener('click', function () { if (!$('host').classList.contains('ready')) return; $('host').classList.remove('ready'); if (H.L) hostLine(); else hostOpen('intro'); });
+$('host').addEventListener('click', function () {
+  if (!$('host').classList.contains('ready')) { if (H.L) { H.i++; hostLine(); } return; }      // 화면 아무 데나 누르면 다음 줄
+  $('host').classList.remove('ready'); if (H.L) hostLine(); else hostOpen('intro'); });
 // 작은 진행자: 비밀 코드 조건 읽기 · 최종 순위 발표
 var MQ = [], MQon = false;
 function miniSay(lines) {

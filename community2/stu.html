@@ -17,6 +17,9 @@ button.gray{background:#e6e9f2;color:var(--ink)}button:disabled{opacity:.4}
 .wrap{position:relative;width:100%;touch-action:manipulation;user-select:none}
 .wrap img{width:100%;display:block;border-radius:8px}
 .mk{position:absolute;width:7%;aspect-ratio:1;border:4px solid #ff2d55;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 2px #fff}
+.wrap.draw{touch-action:none}
+.wrap svg.ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wrap svg.ink polyline{fill:none;stroke:#ff2d55;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.85;vector-effect:non-scaling-stroke}
 .mk.ok{border-color:#16c172}.mk.no{border-color:#ff2d55;border-style:dashed}
 .deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
 .cd{border-radius:10px;border:3px solid transparent;padding:6px 4px;text-align:center;color:#fff;cursor:pointer;line-height:1.1;position:relative}
@@ -94,11 +97,11 @@ function rMem(m) {
   if (m.ph === 'show') return A.innerHTML = '<div class="box big">👀 칠판의 그림을 외우세요<div class="timer" style="font-size:44px;margin-top:10px" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></div></div>';
   if (m.ph === 'open' && !m.sent) {
     if (!mem.img) { have = ''; return A.innerHTML = '<div class="box big">그림 받는 중…</div>'; }
-    A.innerHTML = '<div class="box"><div class="row"><b>' + rn + ' · 달라진 곳을 눌러 표시하세요</b><span class="mut">(최대 ' + (m.n + 2) + '개, 다시 누르면 지워짐)</span><span style="margin-left:auto" class="timer" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>' +
+    A.innerHTML = '<div class="box"><div class="row"><b>' + rn + ' · 달라진 곳에 동그라미를 그리세요</b><span class="mut">(눌러도 됨 · 최대 ' + (m.n + 2) + '개 · 표시를 다시 누르면 지워짐)</span><span style="margin-left:auto" class="timer" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>' +
       '<div class="mut" style="margin:6px 0">맞힌 곳 +1점, 헛짚은 곳 −1점 · <b>' + m.n + '곳</b>이 바뀌었습니다 · 모둠에서 한 사람만 제출</div>' +
-      '<div class="wrap" id="mw"><img id="mi" src="' + mem.img + '"></div>' +
+      '<div class="wrap draw" id="mw"><img id="mi" src="' + mem.img + '" draggable="false"><svg class="ink" viewBox="0 0 1000 1000" preserveAspectRatio="none"><polyline id="inkL" points=""></polyline></svg></div>' +
       '<div class="row" style="margin-top:10px"><span id="mc" class="mut"></span><button style="margin-left:auto" id="ms">제출</button></div></div>';
-    drawMarks(); $('mi').onclick = memTap; $('ms').onclick = memSend; return;
+    drawMarks(); penInit($('mw')); $('ms').onclick = memSend; return;
   }
   if (m.ph === 'open') return A.innerHTML = '<div class="box big">✅ 우리 모둠 제출 완료<br><span class="mut" style="font-size:16px">채점은 칠판에서 공개됩니다.</span></div>';
   if (m.ph === 'done') {
@@ -108,10 +111,30 @@ function rMem(m) {
     if (r && mem.img) r.m.forEach(function (p) { addMk(p[0], p[1], p[2] ? 'ok' : 'no'); });
   }
 }
-function addMk(x, y, cls) { var d = document.createElement('div'); d.className = 'mk ' + (cls || ''); d.style.left = x * 100 + '%'; d.style.top = y * 100 + '%'; $('mw').appendChild(d); }
-function drawMarks() { document.querySelectorAll('#mw .mk').forEach(function (e) { e.remove(); }); mem.marks.forEach(function (p) { addMk(p[0], p[1]); }); $('mc').textContent = '표시 ' + mem.marks.length + ' / ' + (S.mem.n + 2); }
-function memTap(ev) {
-  var b = ev.target.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width, y = (ev.clientY - b.top) / b.height;
+function addMk(x, y, cls, r) { var d = document.createElement('div'); d.className = 'mk ' + (cls || ''); d.style.left = x * 100 + '%'; d.style.top = y * 100 + '%'; if (r) d.style.width = Math.max(5, Math.min(30, r * 200)) + '%'; $('mw').appendChild(d); }
+function drawMarks() { document.querySelectorAll('#mw .mk').forEach(function (e) { e.remove(); }); mem.marks.forEach(function (p) { addMk(p[0], p[1], '', p[2]); }); $('mc').textContent = '표시 ' + mem.marks.length + ' / ' + (S.mem.n + 2); }
+// 손가락(펜)으로 그리기: 짧게 누르면 그 자리 표시/지우기, 동그라미를 그리면 그 가운데를 표시
+function penInit(w) {
+  var pts = null, L = $('inkL');
+  var at = function (e) { var b = w.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
+  var show = function () { L.setAttribute('points', pts ? pts.map(function (p) { return (p[0] * 1000).toFixed(1) + ',' + (p[1] * 1000).toFixed(1); }).join(' ') : ''); };
+  w.onpointerdown = function (e) { if (pts) return; e.preventDefault(); try { w.setPointerCapture(e.pointerId); } catch (x) {} pts = [at(e)]; show(); };
+  w.onpointermove = function (e) { if (!pts) return; var p = at(e), q = pts[pts.length - 1]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > .004) { pts.push(p); show(); } };
+  var end = function (e) {
+    if (!pts) return; var P = pts; pts = null; show();
+    var ar = S.mem.ar || 1, len = 0;
+    for (var i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], (P[i][1] - P[i - 1][1]) * ar);
+    if (len < .035) return memTap(P[0][0], P[0][1]);                       // 짧게 누름
+    var cx = 0, cy = 0; P.forEach(function (p) { cx += p[0]; cy += p[1]; }); cx /= P.length; cy /= P.length;
+    var r = 0; P.forEach(function (p) { r += Math.hypot(p[0] - cx, (p[1] - cy) * ar); }); r /= P.length;
+    var gap = Math.hypot(P[0][0] - P[P.length - 1][0], (P[0][1] - P[P.length - 1][1]) * ar);
+    if (gap > Math.max(.06, r * 1.6)) return;                                  // 동그라미가 아니라 그냥 그은 선 → 무시
+    if (mem.marks.length >= S.mem.n + 2) return alertBox('표시는 ' + (S.mem.n + 2) + '개까지입니다. 표시를 눌러 지운 뒤 그리세요.');
+    mem.marks.push([cx, cy, r]); drawMarks();
+  };
+  w.onpointerup = end; w.onpointercancel = function () { pts = null; show(); };
+}
+function memTap(x, y) {
   for (var i = 0; i < mem.marks.length; i++) { var dx = mem.marks[i][0] - x, dy = (mem.marks[i][1] - y) * S.mem.ar; if (Math.sqrt(dx * dx + dy * dy) < .04) { mem.marks.splice(i, 1); return drawMarks(); } }
   if (mem.marks.length >= S.mem.n + 2) return;
   mem.marks.push([x, y]); drawMarks();
@@ -120,7 +143,7 @@ function memSend() {
   ask('표시 ' + mem.marks.length + '개로 제출할까요? 제출하면 고칠 수 없습니다.').then(function (y) {
     if (!y) return;
     $('ms').disabled = true;
-    run('stuMem', [T, K, S.mem.r, mem.marks]).then(function () { view = ''; poll(); }).catch(function (e) { alertBox(e.message); $('ms').disabled = false; });
+    run('stuMem', [T, K, S.mem.r, mem.marks.map(function (p) { return [p[0], p[1]]; })]).then(function () { view = ''; poll(); }).catch(function (e) { alertBox(e.message); $('ms').disabled = false; });
   });
 }
 function alertBox(t) { var d = document.createElement('div'); d.className = 'msg bad'; d.textContent = t; $('app').prepend(d); setTimeout(function () { d.remove(); }, 4000); }
