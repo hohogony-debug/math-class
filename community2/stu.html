@@ -43,7 +43,7 @@ svg.lp{width:100%;max-width:720px;display:block;margin:0 auto;touch-action:manip
 <script>
 var T = (parseInt(new URLSearchParams(location.search).get('t'), 10) - 1), K = new URLSearchParams(location.search).get('k');
 var S = null, off = 0, have = '', P = {}, busy = false, view = '', curId = '';
-var mem = { marks: [], img: null, r: -1 }, code = { picks: [], q: -1, deck: null, text: null }, loop = { E: {}, w: '', P: null, dirty: false, msg: '' };
+var mem = { marks: [], img: null, imgA: null, r: -1 }, code = { picks: [], q: -1, deck: null, text: null }, loop = { E: {}, w: '', P: null, dirty: false, msg: '' };
 var GN = { mem: '① 기억의 방 — 달라진 그림 찾기', code: '② 비밀 코드', loop: '③ 울타리 치기' };
 function $(i) { return document.getElementById(i); }
 function run(fn, args) {
@@ -61,7 +61,7 @@ function poll() {
   busy = true;
   run('stuState', [T, K, have]).then(function (s) {
     busy = false; off = s.now - Date.now(); S = s;
-    if (s.id) { have = s.id; if (s.mem && s.mem.img) mem.img = s.mem.img; if (s.code && s.code.text) { code.text = s.code.text; code.deck = s.code.deck; } if (s.loop && s.loop.P) loop.P = s.loop.P; }
+    if (s.id) { have = s.id; if (s.mem && s.mem.img) { if (s.mem.ph === 'show') mem.imgA = s.mem.img; else mem.img = s.mem.img; } if (s.code && s.code.text) { code.text = s.code.text; code.deck = s.code.deck; } if (s.loop && s.loop.P) loop.P = s.loop.P; }
     render();
   }).catch(function (e) { busy = false; if (String(e).indexOf('QR') >= 0) $('app').innerHTML = '<div class="big">' + e.message + '</div>'; });
 }
@@ -79,7 +79,7 @@ function tick() {
 
 function render() {
   var s = S; $('tn').textContent = s.names[T]; $('gn').textContent = s.g ? GN[s.g] : '대기';
-  var key = s.g + '|' + JSON.stringify(s.g === 'mem' ? [s.mem.r, s.mem.ph, s.mem.sent, s.mem.inn, !!mem.img] : s.g === 'code' ? [s.code.q, s.code.ph, !!s.code.mine, s.code.lock, s.code.inn, !!code.text] : s.g === 'loop' ? [s.loop.w, s.loop.ph, !!s.loop.mine, s.loop.lock, !!loop.P] : 0);
+  var key = s.g + '|' + JSON.stringify(s.g === 'mem' ? [s.mem.r, s.mem.ph, s.mem.sent, s.mem.inn, !!mem.img, !!mem.imgA] : s.g === 'code' ? [s.code.q, s.code.ph, !!s.code.mine, s.code.lock, s.code.inn, !!code.text] : s.g === 'loop' ? [s.loop.w, s.loop.ph, !!s.loop.mine, s.loop.lock, !!loop.P] : 0);
   if (key === view) return;   // 바뀐 것 없으면 그대로 (그리던 중 지워지지 않게)
   view = key;
   if (!s.g) return $('app').innerHTML = '<div class="box big">칠판을 보세요.<div class="mut" style="font-size:16px;margin-top:10px">게임이 시작되면 이 화면이 바뀝니다.</div></div>';
@@ -91,10 +91,15 @@ function render() {
 // ---------- ① 기억의 방 ----------
 function rMem(m) {
   var A = $('app'), rn = (m.r + 1) + '라운드';
-  if (mem.r !== m.r) mem = { marks: [], img: S.mem.img || null, r: m.r };
+  if (mem.r !== m.r) mem = { marks: [], img: m.ph === 'open' && S.mem.img || null, imgA: m.ph === 'show' && S.mem.img || null, r: m.r };
   if (!m.inn) return A.innerHTML = '<div class="box big">' + rn + '<br><span class="mut" style="font-size:16px">이번 판은 우리 모둠 차례가 아닙니다. 칠판을 보세요.</span></div>';
   if (m.ph === 'idle') return A.innerHTML = '<div class="box big">' + rn + ' 준비<br><span class="mut" style="font-size:16px">곧 칠판에 원본 그림이 나옵니다. 모둠끼리 누가 어디를 외울지 나누세요.</span></div>';
-  if (m.ph === 'show') return A.innerHTML = '<div class="box big">👀 칠판의 그림을 외우세요<div class="timer" style="font-size:44px;margin-top:10px" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></div></div>';
+  if (m.ph === 'show') {   // 외우는 동안: 칠판과 같은 원본 그림
+    mem.marks = [];
+    if (!mem.imgA) { have = ''; return A.innerHTML = '<div class="box big">👀 칠판의 그림을 외우세요<div class="timer" style="font-size:44px;margin-top:10px" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></div><div class="mut" style="font-size:16px">그림 받는 중…</div></div>'; }
+    return A.innerHTML = '<div class="box"><div class="row"><b style="font-size:22px">👀 ' + rn + ' · 이 그림을 외우세요</b><span class="mut">시간이 끝나면 바뀐 그림이 나옵니다</span><span style="margin-left:auto;font-size:34px;font-weight:800" class="timer" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>' +
+      '<div class="wrap" style="margin-top:8px"><img src="' + mem.imgA + '" draggable="false"></div></div>';
+  }
   if (m.ph === 'open' && !m.sent) {
     if (!mem.img) { have = ''; return A.innerHTML = '<div class="box big">그림 받는 중…</div>'; }
     A.innerHTML = '<div class="box"><div class="row"><b>' + rn + ' · 달라진 곳에 동그라미를 그리세요</b><span class="mut">(눌러도 됨 · 최대 ' + (m.n + 2) + '개 · 표시를 다시 누르면 지워짐)</span><span style="margin-left:auto" class="timer" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>' +
