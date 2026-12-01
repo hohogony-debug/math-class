@@ -103,7 +103,7 @@ function rMem(m) {
   if (m.ph === 'open' && !m.sent) {
     if (!mem.img) { have = ''; return A.innerHTML = '<div class="box big">그림 받는 중…</div>'; }
     A.innerHTML = '<div class="box"><div class="row"><b>' + rn + ' · 달라진 곳에 동그라미를 그리세요</b><span class="mut">(눌러도 됨 · 최대 ' + (m.n + 2) + '개 · 표시를 다시 누르면 지워짐)</span><span style="margin-left:auto" class="timer" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>' +
-      '<div class="mut" style="margin:6px 0">맞힌 곳 +1점, 헛짚은 곳 −1점 · <b>' + m.n + '곳</b>이 바뀌었습니다 · 모둠에서 한 사람만 제출</div>' +
+      '<div class="mut" style="margin:6px 0">맞힌 곳마다 +1점 (틀려도 감점 없음) · <b>' + m.n + '곳</b>이 바뀌었습니다 · 모둠에서 한 사람만 제출</div>' +
       '<div class="wrap draw" id="mw"><img id="mi" src="' + mem.img + '" draggable="false"><svg class="ink" viewBox="0 0 1000 1000" preserveAspectRatio="none"><polyline id="inkL" points=""></polyline></svg></div>' +
       '<div class="row" style="margin-top:10px"><span id="mc" class="mut"></span><button style="margin-left:auto" id="ms">제출</button></div></div>';
     drawMarks(); penInit($('mw')); $('ms').onclick = memSend; return;

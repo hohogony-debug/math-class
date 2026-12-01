@@ -211,7 +211,7 @@ body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:cente
  <div class="pan"><h2>처음부터</h2><p class="mut">모든 게임 기록을 지웁니다(모둠 이름은 남김). 수업 시작 전 연습해 본 뒤에 누르세요.</p><button class="b r" id="resetAll">전부 초기화</button></div>
 </section>
 </main>
-<div class="full" id="full"><div class="tb" id="fullT"></div><img id="fullI"></div>
+<div class="full" id="full"><div class="tb" id="fullT"></div><img id="fullI"><button class="b go" id="fullSkip" style="position:absolute;right:24px;bottom:24px">⏭ 바로 넘기기</button></div>
 <div class="modal" id="md"><div class="in"><div id="mdT" style="font-size:20px;font-weight:800;margin-bottom:14px"></div><div id="mdB"></div>
 <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="b g" id="mdN">취소</button><button class="b" id="mdY">확인</button></div></div></div>
 
@@ -273,7 +273,7 @@ function auto() {
   var m = S.mem, c = S.code, l = S.loop;
   if (!(S.g === 'mem' && m.ph === 'show')) full(false);
   if (S.g === 'mem' && m.ph === 'show' && left(m) <= 0) { autoBusy = true; full(false); act('memOpen').then(function () { autoBusy = false; }); }
-  else if (S.g === 'mem' && m.ph === 'open' && (left(m) <= 0 && nowS() > m.t0 + m.dur * 1000 + 3500 || m.who.every(function (t) { return m.subs[t]; }))) { autoBusy = true; act('memDone').then(function () { autoBusy = false; }); }
+  else if (S.g === 'mem' && m.ph === 'open' && (left(m) <= 0 && nowS() > m.t0 + m.dur * 1000 + 3500 || m.who.every(function (t) { return m.subs[t]; }))) { autoBusy = true; MEMREV = m.r; act('memDone').then(function () { autoBusy = false; }); }
   else if (S.g === 'mem' && m.ph === 'show') {
     var k = 'm' + m.r + 'a';
     if (IMG[k]) { full(true, IMG[k], fmt(left(m))); }
@@ -330,7 +330,7 @@ function drawMem() {
   $('memRounds').innerHTML = D.mem.map(function (x, i) { return '<button class="b ' + (m.r === i ? '' : 'g') + '" data-r="' + i + '">' + (i + 1) + '라운드</button>'; }).join('');
   $('memRounds').querySelectorAll('button').forEach(function (b) { b.onclick = function () { memGo(+b.dataset.r); }; });
   var x = D.mem[m.r];
-  $('memInfo').textContent = '외우는 시간 ' + x.show + '초 · 표시 시간 ' + x.mark + '초 · 바뀐 곳 ' + x.n + '곳 · 맞힘 +1 / 헛짚음 −1';
+  $('memInfo').textContent = '외우는 시간 ' + x.show + '초 · 표시 시간 ' + x.mark + '초 · 바뀐 곳 ' + x.n + '곳 · 맞힌 곳마다 +1 (감점 없음)';
   var M = $('memMain');
   var nr = memNext();
   if (S.g !== 'mem' || m.ph === 'idle') M.innerHTML = '<div class="gorow">' + (nr < n ? '<button class="b go" id="memGo">▶ ' + rn(nr) + ' 시작</button>' : '<button class="b y go" id="memNextG">◀ 게임 선택으로 (다음: ② 비밀 코드)</button>') + '<span class="mut" style="font-size:20px">누르면 칠판에 원본 그림이 ' + x.show + '초 동안 나오고, 끝나면 저절로 태블릿에 바뀐 그림이 나갑니다.</span></div>';
@@ -338,7 +338,11 @@ function drawMem() {
   else if (m.ph === 'open') M.innerHTML = '<div class="row"><h2 style="margin:0">' + rn(m.r) + ' · 바뀐 그림 · 태블릿에서 표시 중</h2><span class="timer" style="margin-left:auto;font-size:60px" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>' +
       '<div style="margin-top:10px;text-align:center"><img id="memOpenImg" style="max-width:100%;max-height:62vh;border-radius:12px;display:inline-block"></div>' +   // 2026-11-27: 칠판에도 바뀐 그림(정답 표시 없이)
       '<div class="chips" style="margin-top:12px">' + m.who.map(function (t) { return '<span class="chip ' + (m.subs[t] ? 'ok' : '') + '">' + nm(t) + (m.subs[t] ? ' ✅ 제출' : ' … 표시 중') + '</span>'; }).join('') + '</div>' +
-      '<div class="row" style="margin-top:12px"><button class="b r" id="memClose">지금 마감</button></div>';
+      '<div class="row" style="margin-top:12px"><button class="b r go" id="memClose">⏭ 바로 마감하고 정답 보기</button><span class="mut" style="font-size:18px">(키보드 → 키로도 넘어갑니다)</span></div>';
+  else if (m.ph === 'done' && MEMREV !== m.r) {
+    M.innerHTML = '<div class="gorow">' + (nr < n ? '<button class="b go" id="memGo">▶ ' + rn(nr) + ' 시작</button>' : '<button class="b y go" id="memNextG">◀ 게임 선택으로 (다음: ② 비밀 코드)</button>') +
+      '<button class="b g" id="memRev">지난 ' + rn(m.r) + ' 정답 보기</button></div>';
+  }
   else if (m.ph === 'done') {
     M.innerHTML = '<div class="row"><h2 style="margin:0">' + rn(m.r) + ' 정답</h2><span class="mut">빨간 원 = 바뀐 곳 · 색 점 = 모둠 표시(흐린 점은 헛짚음)</span><span style="margin-left:auto" class="row"><button class="b g" id="memA">원본 보기</button><button class="b g" id="memB">바뀐 그림 보기</button>' +
       (nr < n ? '<button class="b go" id="memGo">▶ ' + rn(nr) + ' 시작</button>' : '<button class="b y go" id="memNextG">◀ 게임 선택으로 (다음: ② 비밀 코드)</button>') + '</span></div>' +
@@ -348,13 +352,25 @@ function drawMem() {
     $('memA').onclick = function () { memShow('a'); }; $('memB').onclick = function () { memShow('b'); };
   }
   if ($('memOpenImg')) img('m' + m.r + 'b').then(function (u) { var e = $('memOpenImg'); if (e && S.mem.ph === 'open') e.src = u; });
-  if ($('memClose')) $('memClose').onclick = function () { act('memDone'); };
+  if ($('memClose')) $('memClose').onclick = memSkip;
   if ($('memGo')) $('memGo').onclick = function () { memGo(nr); };
+  if ($('memRev')) $('memRev').onclick = function () { MEMREV = S.mem.r; last = ''; draw(); };
   if ($('memNextG')) $('memNextG').onclick = lobbyOpen;
   var rows = [0, 1, 2, 3].map(function (t) { var s = m.sc[t] || []; return '<tr><td class="tn">' + nm(t) + '</td><td>' + nv(s[0]) + '</td><td>' + nv(s[1]) + '</td><td>' + nv(s[2]) + '</td><td>' + (S.adj[0][t] ? (S.adj[0][t] > 0 ? '+' : '') + S.adj[0][t] : '') + '</td><td><b>' + memRaw(t) + '</b></td><td class="rank">' + (played(0) ? ranks(memRaw, memTb)[t] + '위' : '') + '</td></tr>'; });
   $('memTable').innerHTML = '<table><tr><th></th><th>1R</th><th>2R</th><th>3R</th><th>조정</th><th>합계</th><th>순위</th></tr>' + rows.join('') + '</table><p class="mut">합계가 같으면 3라운드 점수가 높은 모둠이 앞섭니다.</p>';
 }
 function rn(r) { return (r + 1) + '라운드'; }
+var MEMREV = -1;   // 이 화면에서 마감한(또는 '정답 보기'를 누른) 라운드만 정답 그림을 보여 줌
+function memSkip() {   // 외우는 중 → 바로 바뀐 그림 / 표시 중 → 바로 마감하고 정답
+  var m = S && S.mem; if (!m || S.g !== 'mem' || autoBusy) return;
+  if (m.ph === 'show') { autoBusy = true; full(false); act('memOpen').then(function () { autoBusy = false; }); }
+  else if (m.ph === 'open') { MEMREV = m.r; autoBusy = true; act('memDone').then(function () { autoBusy = false; }); }
+}
+document.addEventListener('keydown', function (e) {   // 발표용 리모컨(→·PageDown)으로도 넘기기
+  if (H.L || !S || tab !== 'mem' || $('lobby').classList.contains('on') || $('md').style.display === 'flex') return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); memSkip(); }
+});
+$('fullSkip').onclick = memSkip;
 function memDoneR(r) { return S.mem.sc.some(function (s) { return s[r] !== undefined; }); }
 function memNext() { for (var r = 0; r < D.mem.length; r++) if (!memDoneR(r)) return r; return D.mem.length; }
 function memGo(r) {     // 확인 창 없이 네 모둠 모두로 바로 시작 (이미 한 라운드를 다시 할 때만 묻기)
@@ -513,7 +529,7 @@ var VOICE = {
 "지금부터 칠판에 그림 한 장이 60초 동안 공개됩니다. 그 그림을, 최대한 자세히 기억하십시오.": "voice/mem_01.mp3",
 "60초가 지나면 그림은 사라집니다. 그리고 각 모둠의 태블릿에, 몇 군데가 바뀐 그림이 나타납니다.": "voice/mem_02.mp3",
 "100초 안에, 바뀌었다고 생각하는 곳을 눌러 표시하고 제출하십시오. 몇 군데가 바뀌었는지는 태블릿에 알려 드립니다.": "voice/mem_03.mp3",
-"바뀐 곳을 맞히면 1점을 얻습니다. 하지만 바뀌지 않은 곳을 표시하면, 1점을 잃습니다.": "voice/mem_04.mp3",
+"바뀐 곳을 맞히면 1점을 얻습니다.": "voice/mem_04a.wav",
 "게임은 세 라운드로 진행됩니다. 바뀐 곳은 라운드마다 다섯 곳, 일곱 곳, 여덟 곳으로 늘어납니다.": "voice/mem_05.mp3",
 "모든 라운드의 점수를 더해 순위를 정합니다. 합계가 같다면, 마지막 라운드 점수가 높은 모둠이 앞섭니다.": "voice/mem_06.mp3",
 "기억은, 생각보다 쉽게 무너집니다. 그럼, 기억의 방을 시작하겠습니다.": "voice/mem_07.mp3",
@@ -614,7 +630,7 @@ function NAR(key) {
       ['칠판에 그림 한 장\n<b>' + sec + '초</b> 동안 공개', '지금부터 칠판에 그림 한 장이 ' + sec + '초 동안 공개됩니다. 그 그림을, 최대한 자세히 기억하십시오.'],
       ['그림이 사라지면\n태블릿에 <b>바뀐 그림</b>', sec + '초가 지나면 그림은 사라집니다. 그리고 각 모둠의 태블릿에, 몇 군데가 바뀐 그림이 나타납니다.'],
       ['<b>' + mk + '초</b> 안에\n바뀐 곳을 눌러 표시 → 제출', mk + '초 안에, 바뀌었다고 생각하는 곳을 눌러 표시하고 제출하십시오. 몇 군데가 바뀌었는지는 태블릿에 알려 드립니다.'],
-      ['맞힘 <b>+1</b>\n헛짚음 <b>−1</b>', '바뀐 곳을 맞히면 1점을 얻습니다. 하지만 바뀌지 않은 곳을 표시하면, 1점을 잃습니다.'],
+      ['맞힘 <b>+1</b>\n틀려도 <b>감점 없음</b>', '바뀐 곳을 맞히면 1점을 얻습니다.'],
       [ns.length + '라운드\n바뀐 곳 ' + ns.join(' → ') + '곳', '게임은 ' + KN(ns.length) + ' 라운드로 진행됩니다. 바뀐 곳은 라운드마다 ' + ns.map(KN).join(' 곳, ') + ' 곳으로 늘어납니다.'],
       ['라운드 점수 합계로 순위\n동점이면 <b>' + ns.length + '라운드</b> 점수', '모든 라운드의 점수를 더해 순위를 정합니다. 합계가 같다면, 마지막 라운드 점수가 높은 모둠이 앞섭니다.'],
       ['', '기억은, 생각보다 쉽게 무너집니다. 그럼, 기억의 방을 시작하겠습니다.']] };
@@ -781,7 +797,7 @@ function lobbyOpen() { hostClose(); document.body.classList.add('kiosk'); $('lob
 function lobbyClose() { $('lobby').classList.remove('on'); }
 function pickGame(g) {
   if (!D) { AFTERPIN = function () { pickGame(g); }; askPin(); return; }
-  lobbyClose(); gotoTab(g); hostOpen(g);
+  MEMREV = -1; last = ''; lobbyClose(); gotoTab(g); hostOpen(g);
 }
 $('lIntro').onclick = function () { lobbyClose(); hostOpen('intro'); };
 $('lRes').onclick = function () { if (!D) { AFTERPIN = function () { lobbyClose(); gotoTab('res'); }; askPin(); return; } lobbyClose(); gotoTab('res'); };
