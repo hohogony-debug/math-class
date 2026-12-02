@@ -44,7 +44,9 @@ svg.lp{width:100%;max-width:720px;display:block;margin:0 auto;touch-action:manip
 var T = (parseInt(new URLSearchParams(location.search).get('t'), 10) - 1), K = new URLSearchParams(location.search).get('k');
 var S = null, off = 0, have = '', P = {}, busy = false, view = '', curId = '';
 var mem = { marks: [], img: null, imgA: null, r: -1 }, code = { picks: [], q: -1, deck: null, text: null }, loop = { E: {}, w: '', P: null, dirty: false, msg: '' };
-var GN = { mem: '① 기억의 방 — 달라진 그림 찾기', code: '② 비밀 코드', loop: '③ 울타리 치기' };
+var GN = { mem: '① 기억의 방 — 달라진 그림 찾기', code: '② 비밀 코드', loop: '③ 울타리 치기 (개인전)', rect: '④ 직사각형 세기' };
+// 울타리 개인전: 이 기기를 쓰는 모둠원 번호(0~3), 기기에 기억
+var MB = -1; try { var mb0 = parseInt(localStorage.getItem('cm2mb_' + T), 10); if (mb0 >= 0 && mb0 < 4) MB = mb0; } catch (e) {}
 function $(i) { return document.getElementById(i); }
 function run(fn, args) {
   if (window.API_URL) return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) })
@@ -59,9 +61,9 @@ function ask(t) { return new Promise(function (ok) { $('cfT').textContent = t; $
 function poll() {
   if (busy) return;
   busy = true;
-  run('stuState', [T, K, have]).then(function (s) {
+  run('stuState', [T, K, have, MB]).then(function (s) {
     busy = false; off = s.now - Date.now(); S = s;
-    if (s.id) { have = s.id; if (s.mem && s.mem.img) { if (s.mem.ph === 'show') mem.imgA = s.mem.img; else mem.img = s.mem.img; } if (s.code && s.code.text) { code.text = s.code.text; code.deck = s.code.deck; } if (s.loop && s.loop.P) loop.P = s.loop.P; }
+    if (s.id) { have = s.id; if (s.mem && s.mem.img) { if (s.mem.ph === 'show') mem.imgA = s.mem.img; else mem.img = s.mem.img; } if (s.code && s.code.text) { code.text = s.code.text; code.deck = s.code.deck; } if (s.loop && s.loop.P) loop.P = s.loop.P; if (s.rect && s.rect.P) rect.P = s.rect.P; }
     render();
   }).catch(function (e) { busy = false; if (String(e).indexOf('QR') >= 0) $('app').innerHTML = '<div class="big">' + e.message + '</div>'; });
 }
@@ -78,14 +80,15 @@ function tick() {
 }
 
 function render() {
-  var s = S; $('tn').textContent = s.names[T]; $('gn').textContent = s.g ? GN[s.g] : '대기';
-  var key = s.g + '|' + JSON.stringify(s.g === 'mem' ? [s.mem.r, s.mem.ph, s.mem.sent, s.mem.inn, !!mem.img, !!mem.imgA] : s.g === 'code' ? [s.code.q, s.code.ph, !!s.code.mine, s.code.lock, s.code.inn, !!code.text] : s.g === 'loop' ? [s.loop.w, s.loop.ph, !!s.loop.mine, s.loop.lock, !!loop.P] : 0);
+  var s = S; $('tn').textContent = s.names[T] + (s.g === 'loop' && MB >= 0 ? ' · ' + (MB + 1) + '번' : ''); $('gn').textContent = s.g ? GN[s.g] : '대기';
+  var key = s.g + '|' + JSON.stringify(s.g === 'mem' ? [s.mem.r, s.mem.ph, s.mem.sent, s.mem.inn, !!mem.img, !!mem.imgA] : s.g === 'code' ? [s.code.q, s.code.ph, !!s.code.mine, s.code.lock, s.code.inn, !!code.text] : s.g === 'loop' ? [s.loop.w, s.loop.ph, !!s.loop.mine, s.loop.lock, !!loop.P, MB] : s.g === 'rect' ? [s.rect.q, s.rect.ph, !!s.rect.mine, s.rect.wrong, s.rect.inn, !!rect.P] : 0);
   if (key === view) return;   // 바뀐 것 없으면 그대로 (그리던 중 지워지지 않게)
   view = key;
   if (!s.g) return $('app').innerHTML = '<div class="box big">칠판을 보세요.<div class="mut" style="font-size:16px;margin-top:10px">게임이 시작되면 이 화면이 바뀝니다.</div></div>';
   if (s.g === 'mem') return rMem(s.mem);
   if (s.g === 'code') return rCode(s.code);
   if (s.g === 'loop') return rLoop(s.loop);
+  if (s.g === 'rect') return rRect(s.rect);
 }
 
 // ---------- ① 기억의 방 ----------
@@ -192,26 +195,33 @@ function codeSend() {
 var CELL = 60, PAD = 22;
 function rLoop(l) {
   var A = $('app'), name = l.w === 'prac' ? '연습판 (점수 없음)' : '본게임';
+  if (MB < 0) {   // 개인전: 먼저 내 번호
+    A.innerHTML = '<div class="box big">③ 울타리 치기는 <b>개인전</b>입니다<br><span class="mut" style="font-size:16px">모둠원이 각자 자기 기기로 풀고, 모둠에서 가장 먼저 완성한 사람의 기록이 모둠 기록이 됩니다.<br>이 기기를 쓰는 사람은 몇 번인가요? (모둠 안에서 서로 다른 번호)</span>' +
+      '<div class="row" style="justify-content:center;gap:12px;margin-top:16px">' + [0, 1, 2, 3].map(function (i) { return '<button class="mbB" data-m="' + i + '" style="font-size:28px;padding:16px 26px">' + (i + 1) + '번</button>'; }).join('') + '</div></div>';
+    A.querySelectorAll('.mbB').forEach(function (b) { b.onclick = function () { MB = +b.dataset.m; try { localStorage.setItem('cm2mb_' + T, MB); } catch (e) {} loop.w = ''; view = ''; have = ''; poll(); }; });
+    return;
+  }
   if (loop.w !== l.w) { loop = { E: {}, w: l.w, P: l.P || null, dirty: false, undo: [] }; restore(); }
   if (l.P) loop.P = l.P;
   if (l.ph === 'idle' || !loop.P) return A.innerHTML = '<div class="box big">울타리 치기 · ' + name + '<br><span class="mut" style="font-size:16px">곧 판이 열립니다.</span></div>';
-  var st = l.mine ? '<div class="msg ok">🎉 완성! ' + (l.w === 'main' ? l.mine.rank + '번째로 완성했습니다.' : '연습 성공!') + '</div>' : l.ph === 'done' ? '<div class="msg info">마감 — 정답이 표시됩니다.</div>' : '';
+  var st = l.mine ? '<div class="msg ok">🎉 ' + (l.mine.m === MB ? '완성! ' : '우리 모둠 ' + (l.mine.m + 1) + '번이 완성! ') + (l.w === 'main' ? '모둠 ' + l.mine.rank + '번째로 완성했습니다.' : '연습 성공!') + '</div>' : l.ph === 'done' ? '<div class="msg info">마감 — 정답이 표시됩니다.</div>' : '';
   A.innerHTML = '<div class="box"><div class="row"><b>' + name + '</b>' + (l.ph === 'open' ? '<span class="timer" style="margin-left:auto" data-t0="' + l.t0 + '" data-dur="' + l.dur + '"></span>' : '') + '</div>' +
     '<div class="mut" style="margin:6px 0">점과 점 사이를 눌러 선 긋기 → 한 번 더 누르면 ✕(선 없음 표시) → 한 번 더 누르면 지움. 숫자 = 그 칸을 둘러싼 선의 개수. 하나의 고리로 닫으세요(갈라지거나 교차 금지).</div>' + st +
     '<div id="lpw"></div>' +
-    (l.ph === 'open' && !l.mine ? '<div class="row" style="margin-top:10px"><button class="gray" id="lu">↶ 되돌리기</button><button class="gray" id="lc">모두 지우기</button><button class="gray" id="ll">우리 모둠 최근 판 불러오기</button><span data-lock="' + (l.lock || 0) + '" class="msg bad" style="display:none"></span><button id="ls" style="margin-left:auto">제출</button></div><div class="mut" style="margin-top:6px">틀리면 ' + (l.w === 'prac' ? '10초' : '1분') + ' 잠김 · 판은 15초마다 자동 저장되어 같은 모둠 태블릿에서 불러올 수 있습니다.</div>' : '') + '</div>';
+    (l.ph === 'open' && !l.mine ? '<div class="row" style="margin-top:10px"><button class="gray" id="lu">↶ 되돌리기</button><button class="gray" id="lc">모두 지우기</button><button class="gray" id="ll">내 최근 판 불러오기</button><button class="gray" id="lm">' + (MB + 1) + '번 → 번호 바꾸기</button><span data-lock="' + (l.lock || 0) + '" class="msg bad" style="display:none"></span><button id="ls" style="margin-left:auto">제출</button></div><div class="mut" style="margin-top:6px">틀리면 나만 ' + (l.w === 'prac' ? '10초' : '1분') + ' 잠김 · 모둠에서 가장 먼저 완성한 사람이 모둠 기록 · 판은 15초마다 저장</div>' : '') + '</div>';
   drawLoop(l.ph === 'done' ? l.sol : null);
   if (l.ph === 'open' && !l.mine) {
     $('lpw').querySelector('svg').onclick = loopTap;
     $('lu').onclick = function () { var u = loop.undo && loop.undo.pop(); if (u) { if (u[1]) loop.E[u[0]] = u[1]; else delete loop.E[u[0]]; loop.dirty = true; drawLoop(); } };
     $('lc').onclick = function () { ask('판을 모두 지울까요?').then(function (y) { if (y) { loop.E = {}; loop.dirty = true; drawLoop(); } }); };
-    $('ll').onclick = function () { run('stuLoopLoad', [T, K, loop.w]).then(function (x) { if (!x) return alertBox('저장된 판이 없습니다'); loop.E = {}; x.E.forEach(function (e) { loop.E[e.join(',')] = 1; }); drawLoop(); }); };
+    $('lm').onclick = function () { ask('번호를 다시 고를까요? (지금 판은 이 기기에 남습니다)').then(function (y) { if (y) { MB = -1; try { localStorage.removeItem('cm2mb_' + T); } catch (e) {} view = ''; render(); } }); };
+    $('ll').onclick = function () { run('stuLoopLoad', [T, K, loop.w, MB]).then(function (x) { if (!x) return alertBox('저장된 판이 없습니다'); loop.E = {}; x.E.forEach(function (e) { loop.E[e.join(',')] = 1; }); drawLoop(); }); };
     $('ls').onclick = loopSend;
   }
   tick();
 }
-function restore() { try { var x = JSON.parse(localStorage.getItem('lp2_' + T + '_' + loop.w) || 'null'); if (x) loop.E = x; } catch (e) {} }
-function keep() { try { localStorage.setItem('lp2_' + T + '_' + loop.w, JSON.stringify(loop.E)); } catch (e) {} }
+function restore() { try { var x = JSON.parse(localStorage.getItem('lp3_' + T + '_' + MB + '_' + loop.w) || 'null'); if (x) loop.E = x; } catch (e) {} }
+function keep() { try { localStorage.setItem('lp3_' + T + '_' + MB + '_' + loop.w, JSON.stringify(loop.E)); } catch (e) {} }
 function drawLoop(sol) {
   var P = loop.P, W = P.C * CELL + PAD * 2, H = P.R * CELL + PAD * 2, h = [];
   var cl = {}; P.clues.forEach(function (c) { cl[c[0] + ',' + c[1]] = c[2]; });
@@ -242,15 +252,72 @@ function loopTap(ev) {
   loop.dirty = true; keep(); drawLoop();
 }
 function lines() { return Object.keys(loop.E).filter(function (k) { return loop.E[k] === 1; }).map(function (k) { var a = k.split(','); return [a[0], +a[1], +a[2]]; }); }
-setInterval(function () { if (S && S.g === 'loop' && S.loop.ph === 'open' && loop.dirty && !S.loop.mine) { loop.dirty = false; run('stuLoopSave', [T, K, loop.w, lines()]).catch(function () { loop.dirty = true; }); } }, 15000);
+setInterval(function () { if (S && S.g === 'loop' && S.loop.ph === 'open' && loop.dirty && !S.loop.mine) { loop.dirty = false; run('stuLoopSave', [T, K, loop.w, lines(), MB]).catch(function () { loop.dirty = true; }); } }, 15000);
 function loopSend() {
   ask('이 판으로 제출할까요? 틀리면 잠깁니다.').then(function (y) {
     if (!y) return;
     $('ls').disabled = true;
-    run('stuLoop', [T, K, loop.w, lines()]).then(function (r) {
+    run('stuLoop', [T, K, loop.w, lines(), MB]).then(function (r) {
       if (!r.ok) alertBox('아직 정답이 아닙니다. 잠시 잠깁니다.');
       view = ''; poll();
     }).catch(function (e) { alertBox(e.message.indexOf('잠김') >= 0 ? '아직 잠겨 있습니다.' : e.message); $('ls').disabled = false; });
+  });
+}
+
+// ---------- ④ 직사각형 세기 ----------
+var rect = { q: -1, P: null, a: null, b: null, found: [] };
+function rRect(x) {
+  var A = $('app');
+  if (rect.q !== x.q) rect = { q: x.q, P: x.P || null, a: null, b: null, found: [] };
+  if (x.P) rect.P = x.P;
+  if (!x.inn) return A.innerHTML = '<div class="box big">' + (x.q + 1) + '번 문제<br><span class="mut" style="font-size:16px">이번 문제는 우리 모둠 차례가 아닙니다. 칠판을 보세요.</span></div>';
+  if (x.ph === 'idle' || !rect.P) return A.innerHTML = '<div class="box big">④ 직사각형 세기<br><span class="mut" style="font-size:16px">곧 문제가 열립니다.</span></div>';
+  var Q = rect.P, open = x.ph === 'open', can = open && !x.mine && x.wrong === null;
+  var st = x.mine ? '<div class="msg ok">🎉 정답! ' + x.mine.rank + '번째로 맞혔습니다.</div>' : x.wrong !== null ? '<div class="msg bad">❌ ' + x.wrong + '개 — 틀렸습니다. 이 문제는 여기서 끝입니다.</div>' : '';
+  if (x.ph === 'done') st += '<div class="msg info">정답은 ' + x.ans + '개입니다. 직사각형은 칠판에서 확인하세요.</div>';
+  A.innerHTML = '<div class="box"><div class="row"><b>' + (x.q + 1) + '번 문제</b><span style="font-size:22px;font-weight:800;margin-left:10px">목표 수 <span style="color:var(--acc);font-size:30px">' + Q.target + '</span></span>' + (open ? '<span class="timer" style="margin-left:auto" data-t0="' + x.t0 + '" data-dur="' + x.dur + '"></span>' : '') + '</div>' +
+    '<div class="mut" style="margin:6px 0">안의 숫자 합이 ' + Q.target + '인 직사각형은 모두 몇 개? (한 칸·정사각형 포함, 빈칸 = 0) · 모둠에서 답은 한 번만</div>' + st +
+    '<div id="rw" style="max-width:640px;margin:0 auto"></div>' +
+    (can ? '<div class="mut" style="margin-top:6px">연습장: 두 칸을 차례로 누르면 그 직사각형의 합이 보입니다. <span id="rsum" style="font-weight:800;color:var(--ink)"></span> <button class="gray" id="radd" style="display:none">✔ 찾은 것에 넣기</button> <span id="rcnt"></span> <button class="gray" id="rclr">연습장 지우기</button></div>' +
+      '<div class="row" style="margin-top:10px"><input id="rv" type="number" inputmode="numeric" min="0" style="font-size:28px;width:130px;padding:8px;border-radius:10px;border:2px solid #c9d1e6"> <b style="font-size:22px">개</b><button id="rs" style="margin-left:auto">제출 (한 번만)</button></div>' : '') + '</div>';
+  drawRectB();
+  if (can) {
+    $('rs').onclick = rectSend;
+    $('rclr').onclick = function () { rect.a = rect.b = null; rect.found = []; drawRectB(); };
+    $('radd').onclick = function () { var k = selKey(); if (k && rect.found.indexOf(k) < 0) rect.found.push(k); rect.a = rect.b = null; drawRectB(); };
+  }
+  tick();
+}
+function selBox() { if (!rect.a) return null; var b = rect.b || rect.a; return [Math.min(rect.a[0], b[0]), Math.min(rect.a[1], b[1]), Math.max(rect.a[0], b[0]), Math.max(rect.a[1], b[1])]; }
+function selKey() { var s = selBox(); return s ? s.join(',') : null; }
+function drawRectB() {
+  var Q = rect.P, CELL = 60, g = {}, h = [], s = selBox(), sum = 0;
+  Q.cells.forEach(function (c) { g[c[0] + ',' + c[1]] = c[2]; });
+  for (var r = 0; r < Q.R; r++) for (var c = 0; c < Q.C; c++) {
+    var on = s && r >= s[0] && r <= s[2] && c >= s[1] && c <= s[3], v = g[r + ',' + c];
+    if (on && v) sum += v;
+    h.push('<rect x="' + c * CELL + '" y="' + r * CELL + '" width="' + CELL + '" height="' + CELL + '" fill="' + (on ? '#ffd76a' : v !== undefined ? '#eef2fb' : '#fff') + '" stroke="#9aa6c2" stroke-width="2"/>');
+    if (v !== undefined) h.push('<text x="' + (c * CELL + CELL / 2) + '" y="' + (r * CELL + CELL * .68) + '" text-anchor="middle" font-size="34" font-weight="800" fill="#16213a" style="pointer-events:none">' + v + '</text>');
+  }
+  rect.found.forEach(function (k) { var a = k.split(',').map(Number); h.push('<rect x="' + (a[1] * CELL + 3) + '" y="' + (a[0] * CELL + 3) + '" width="' + ((a[3] - a[1] + 1) * CELL - 6) + '" height="' + ((a[2] - a[0] + 1) * CELL - 6) + '" fill="none" stroke="#14915a" stroke-width="2" stroke-dasharray="6 4" style="pointer-events:none"/>'); });
+  if (s) h.push('<rect x="' + s[1] * CELL + '" y="' + s[0] * CELL + '" width="' + (s[3] - s[1] + 1) * CELL + '" height="' + (s[2] - s[0] + 1) * CELL + '" fill="none" stroke="#d4382c" stroke-width="5" style="pointer-events:none"/>');
+  $('rw').innerHTML = '<svg viewBox="-3 -3 ' + (Q.C * CELL + 6) + ' ' + (Q.R * CELL + 6) + '" style="width:100%;display:block;touch-action:manipulation;user-select:none">' + h.join('') + '</svg>';
+  var can = S.rect && S.rect.ph === 'open' && !S.rect.mine && S.rect.wrong === null;
+  if ($('rsum')) { $('rsum').textContent = s ? '합 = ' + sum + (sum === Q.target ? ' ✓ 목표 수!' : '') : ''; $('radd').style.display = s && sum === Q.target && rect.found.indexOf(selKey()) < 0 ? '' : 'none'; $('rcnt').textContent = rect.found.length ? '찾은 것 ' + rect.found.length + '개' : ''; }
+  if (can) $('rw').querySelector('svg').onclick = function (ev) {
+    var b = ev.currentTarget.getBoundingClientRect(), c = Math.floor((ev.clientX - b.left) / b.width * Q.C), r = Math.floor((ev.clientY - b.top) / b.height * Q.R);
+    if (r < 0 || c < 0 || r >= Q.R || c >= Q.C) return;
+    if (!rect.a || rect.b) { rect.a = [r, c]; rect.b = null; } else rect.b = [r, c];
+    drawRectB();
+  };
+}
+function rectSend() {
+  var v = parseInt($('rv').value, 10);
+  if (!(v >= 0)) return alertBox('개수를 숫자로 넣으세요.');
+  ask(v + '개로 제출할까요? 모둠에서 한 번만 낼 수 있고, 틀리면 이 문제는 끝입니다.').then(function (y) {
+    if (!y) return;
+    $('rs').disabled = true;
+    run('stuRect', [T, K, S.rect.q, v]).then(function () { view = ''; poll(); }).catch(function (e) { alertBox(e.message); $('rs').disabled = false; });
   });
 }
 </script>
