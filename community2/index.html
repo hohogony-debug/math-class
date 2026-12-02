@@ -155,7 +155,7 @@ body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:cente
 <section class="sec on" id="s-home">
  <div class="pan"><div class="row"><h2 style="margin:0">오늘의 최종전 — 세 개의 게임</h2><button class="b y" data-host="intro" style="margin-left:auto">🎭 오프닝</button></div><div style="height:12px"></div>
  <ol class="rules">
-  <li><b>① 기억의 방</b> — 칠판의 그림을 60초 동안 외운 뒤, 태블릿에 나온 바뀐 그림에서 달라진 곳을 표시합니다. 3라운드 합계(바뀐 곳 5 → 7 → 8곳).</li>
+  <li><b>① 기억의 방</b> — 칠판의 그림을 외운 뒤(60 → 50 → 45초), 태블릿에 나온 바뀐 그림에서 달라진 곳을 표시합니다. 3라운드 합계(바뀐 곳 8 → 9 → 13곳).</li>
   <li><b>② 비밀 코드</b> — 카드 26장 중 조건을 모두 만족하는 4장을 찾습니다. 먼저 맞힌 순서대로 4·3·2·1점, 틀리면 40초 잠김.</li>
   <li><b>③ 울타리 치기</b> — 숫자 퍼즐 판에 하나의 고리를 완성합니다. 먼저 완성한 순서대로 순위, 틀리면 1분 잠김.</li>
  </ol>
@@ -670,7 +670,7 @@ function say(text, onEnd, grave) {
 }
 // 소리로 읽을 때만: 도형 기호를 말로(화면 글자는 그대로)
 function spoken(t) { return String(t).replace(/●/g, '동그라미').replace(/★/g, '별').replace(/▲/g, '세모').replace(/■/g, '네모').replace(/◆/g, '마름모').replace(/×/g, ' 곱하기 ').replace(/→/g, ', '); }
-function KN(n) { return ['영', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][n] || String(n); }
+function KN(n) { return ['영', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두', '열세', '열네', '열다섯'][n] || String(n); }
 // 한 줄 = [화면에 크게 보일 글, 진행자가 하는 말]
 function NAR(key) {
   if (key === 'intro') return { t: 'Final Game', L: [
@@ -690,7 +690,7 @@ function NAR(key) {
       ['그림이 사라지면\n태블릿에 <b>바뀐 그림</b>', sec + '초가 지나면 그림은 사라집니다. 그리고 각 모둠의 태블릿에, 몇 군데가 바뀐 그림이 나타납니다.'],
       ['<b>' + mk + '초</b> 안에\n바뀐 곳을 눌러 표시 → 제출', mk + '초 안에, 바뀌었다고 생각하는 곳을 눌러 표시하고 제출하십시오. 몇 군데가 바뀌었는지는 태블릿에 알려 드립니다.'],
       ['맞힘 <b>+1</b>\n틀려도 <b>감점 없음</b>', '바뀐 곳을 맞히면 1점을 얻습니다.'],
-      [ns.length + '라운드\n바뀐 곳 ' + ns.join(' → ') + '곳', '게임은 ' + KN(ns.length) + ' 라운드로 진행됩니다. 바뀐 곳은 라운드마다 ' + ns.map(KN).join(' 곳, ') + ' 곳으로 늘어납니다.'],
+      [ns.length + '라운드\n바뀐 곳 ' + ns.join(' → ') + '곳\n외우는 시간 ' + D.mem.map(function (m) { return m.show; }).join(' → ') + '초', '게임은 ' + KN(ns.length) + ' 라운드로 진행됩니다. 바뀐 곳은 라운드마다 ' + ns.map(KN).join(' 곳, ') + ' 곳으로 늘어나고, 외우는 시간은 점점 짧아집니다.'],
       ['라운드 점수 합계로 순위\n동점이면 <b>' + ns.length + '라운드</b> 점수', '모든 라운드의 점수를 더해 순위를 정합니다. 합계가 같다면, 마지막 라운드 점수가 높은 모둠이 앞섭니다.'],
       ['', '기억은, 생각보다 쉽게 무너집니다. 그럼, 기억의 방을 시작하겠습니다.']] };
   }
