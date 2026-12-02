@@ -137,6 +137,18 @@ body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:cente
 #kbar button{font:inherit;font-size:18px;font-weight:700;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 16px;cursor:pointer}
 #kbar b{font-size:24px}
 #kbar #kConn{font-size:16px;cursor:pointer}
+
+/* 모둠 QR 띄우기 */
+.qrov{position:fixed;inset:0;z-index:60;display:none;background:#05070ef2;align-items:center;justify-content:center;flex-direction:column;padding:2vh 2vw}
+.qrov.on{display:flex}
+.qrov .qh{color:#fff;font-size:max(20px,2.2vw);font-weight:900;margin-bottom:2vh;text-align:center}
+.qrov .qh span{display:block;font-size:max(14px,1.2vw);font-weight:600;color:#bbb;margin-top:6px}
+.qrov .qg{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw;width:min(96vw,170vh)}
+.qrov .qg.one{grid-template-columns:1fr;width:min(70vh,90vw)}
+.qrov .qc{background:#fff;border-radius:18px;padding:1.2vw 1.2vw .6vw;text-align:center;color:#111;cursor:pointer;border:6px solid #fff}
+.qrov .qc img{width:100%;display:block;image-rendering:pixelated}
+.qrov .qc b{display:block;font-size:max(18px,2vw);margin-top:.4vw}
+.qrov .qx{position:absolute;right:2vw;top:2vh;font:inherit;font-size:20px;font-weight:700;background:#1b1b22;color:#eee;border:1px solid #555;border-radius:12px;padding:10px 18px;cursor:pointer}
 /* 작은 진행자: 문제를 읽을 때 칠판 오른쪽 아래 */
 .mini{position:fixed;right:18px;bottom:18px;z-index:45;display:none;align-items:flex-end;gap:14px;max-width:62vw;pointer-events:none}
 .mini.on{display:flex}
@@ -148,8 +160,8 @@ body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:cente
 <body>
 <header><h1>커뮤니티 Part 2 · 최종전</h1>
 <button class="tab on" data-s="home">규칙</button><button class="tab" data-s="mem">① 기억의 방</button><button class="tab" data-s="code">② 비밀 코드</button><button class="tab" data-s="loop">③ 울타리 치기</button><button class="tab" data-s="rect">④ 직사각형</button><button class="tab" data-s="res">결과</button><button class="tab" data-s="set">설정</button>
-<button class="b y" id="toLobby" style="margin-left:auto">🎮 게임 화면</button><span id="conn">🔌 PIN 넣기</span></header>
-<div id="kbar"><button id="kBack">◀ 게임 선택</button><b id="kTitle"></b><span style="margin-left:auto" id="kConn"></span><button id="kAdmin">⚙ 관리</button></div>
+<button class="b g" id="hQR" style="margin-left:auto">📱 모둠 QR</button><button class="b y" id="toLobby">🎮 게임 화면</button><span id="conn">🔌 PIN 넣기</span></header>
+<div id="kbar"><button id="kBack">◀ 게임 선택</button><b id="kTitle"></b><span style="margin-left:auto" id="kConn"></span><button id="kQR">📱 모둠 QR</button><button id="kAdmin">⚙ 관리</button></div>
 <main>
 <!-- 규칙 -->
 <section class="sec on" id="s-home">
@@ -227,7 +239,8 @@ body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:cente
 <div class="side"><div class="ttl" id="hTtl"></div><div class="big" id="hBig"></div><div class="sub" id="hSub"></div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="pg" id="hPg"></div>
 <div class="ctl"><button id="hPrev">◀ 이전</button><button id="hNext">다음 ▶</button><button id="hSkip">건너뛰기 ⏭</button><button id="hStop">✕</button></div></div>
-<div class="lobby" id="lobby"><div class="lbg" id="lBg"></div><div class="lin"><div class="lt">FINAL GAME</div><div class="lh">게임을 선택하십시오</div><div class="lcards" id="lCards"></div><div class="lbot"><button id="lIntro">🎭 오프닝 다시</button><button id="lRes">🏆 최종 순위 발표</button><button id="lAdmin">⚙ 관리 화면</button></div></div></div>
+<div class="lobby" id="lobby"><div class="lbg" id="lBg"></div><div class="lin"><div class="lt">FINAL GAME</div><div class="lh">게임을 선택하십시오</div><div class="lcards" id="lCards"></div><div class="lbot"><button id="lQR">📱 모둠 QR</button><button id="lIntro">🎭 오프닝 다시</button><button id="lRes">🏆 최종 순위 발표</button><button id="lAdmin">⚙ 관리 화면</button></div></div></div>
+<div class="qrov" id="qrov"><button class="qx" id="qrX">✕ 닫기</button><div class="qh">모둠 QR — 늦게 온 학생은 자기 모둠 QR로 들어오세요<span>QR을 누르면 그 모둠만 크게 · Esc 또는 ✕로 닫기</span></div><div class="qg" id="qrG"></div></div>
 <div class="mini" id="mini"><div class="mt" id="miniT"></div><div class="mf" id="miniFig"></div></div>
 <script>
 var PIN = '', S = null, NOW = 0, off = 0, D = null, IMG = {}, ANS = {}, busy = false, tab = 'home', last = '';
@@ -588,7 +601,15 @@ var VOICE = {
 "지금부터 칠판에 그림 한 장이 60초 동안 공개됩니다. 그 그림을, 최대한 자세히 기억하십시오.": "voice/mem_01.mp3",
 "60초가 지나면 그림은 사라집니다. 그리고 각 모둠의 태블릿에, 몇 군데가 바뀐 그림이 나타납니다.": "voice/mem_02.mp3",
 "100초 안에, 바뀌었다고 생각하는 곳을 눌러 표시하고 제출하십시오. 몇 군데가 바뀌었는지는 태블릿에 알려 드립니다.": "voice/mem_03.mp3",
-"바뀐 곳을 맞히면 1점을 얻습니다.": "voice/mem_04a.wav",
+"바뀐 곳을 맞히면 1점을 얻습니다. 틀린 곳을 표시해도, 점수는 깎이지 않습니다.": "voice/mem_04b.wav",
+"게임은 세 라운드로 진행됩니다. 바뀐 곳은 라운드마다 여덟 곳, 아홉 곳, 열세 곳으로 늘어나고, 외우는 시간은 점점 짧아집니다.": "voice/mem_05b.wav",
+"이번 게임은 개인전입니다. 모둠원이 각자 자기 태블릿으로 풀고, 모둠에서 가장 먼저 완성한 사람의 기록이 그 모둠의 기록이 됩니다.": "voice/loop_01b.wav",
+"보너스 게임, 직사각형 세기입니다.": "voice/rect_00.wav",
+"칠판과 태블릿에 숫자판이 나타납니다. 칸으로 이루어진 직사각형을 생각하십시오. 한 칸짜리와 정사각형도 직사각형입니다.": "voice/rect_01.wav",
+"직사각형 안에 든 숫자를 모두 더해 목표 수가 되는 직사각형이, 모두 몇 개인지 세십시오. 빈칸은 0입니다.": "voice/rect_02.wav",
+"답은 모둠마다 단 한 번 낼 수 있습니다. 틀리면, 그 문제는 거기서 끝입니다.": "voice/rect_03.wav",
+"맞힌 순서대로 4점, 3점, 2점, 1점을 얻습니다. 문제마다 제한 시간은 5분입니다.": "voice/rect_04.wav",
+"서두르면 놓치고, 늦으면 빼앗깁니다. 그럼, 직사각형 세기를 시작하겠습니다.": "voice/rect_05.wav",
 "게임은 세 라운드로 진행됩니다. 바뀐 곳은 라운드마다 다섯 곳, 일곱 곳, 여덟 곳으로 늘어납니다.": "voice/mem_05.mp3",
 "모든 라운드의 점수를 더해 순위를 정합니다. 합계가 같다면, 마지막 라운드 점수가 높은 모둠이 앞섭니다.": "voice/mem_06.mp3",
 "기억은, 생각보다 쉽게 무너집니다. 그럼, 기억의 방을 시작하겠습니다.": "voice/mem_07.mp3",
@@ -689,7 +710,7 @@ function NAR(key) {
       ['칠판에 그림 한 장\n<b>' + sec + '초</b> 동안 공개', '지금부터 칠판에 그림 한 장이 ' + sec + '초 동안 공개됩니다. 그 그림을, 최대한 자세히 기억하십시오.'],
       ['그림이 사라지면\n태블릿에 <b>바뀐 그림</b>', sec + '초가 지나면 그림은 사라집니다. 그리고 각 모둠의 태블릿에, 몇 군데가 바뀐 그림이 나타납니다.'],
       ['<b>' + mk + '초</b> 안에\n바뀐 곳을 눌러 표시 → 제출', mk + '초 안에, 바뀌었다고 생각하는 곳을 눌러 표시하고 제출하십시오. 몇 군데가 바뀌었는지는 태블릿에 알려 드립니다.'],
-      ['맞힘 <b>+1</b>\n틀려도 <b>감점 없음</b>', '바뀐 곳을 맞히면 1점을 얻습니다.'],
+      ['맞힘 <b>+1</b>\n틀려도 <b>감점 없음</b>', '바뀐 곳을 맞히면 1점을 얻습니다. 틀린 곳을 표시해도, 점수는 깎이지 않습니다.'],
       [ns.length + '라운드\n바뀐 곳 ' + ns.join(' → ') + '곳\n외우는 시간 ' + D.mem.map(function (m) { return m.show; }).join(' → ') + '초', '게임은 ' + KN(ns.length) + ' 라운드로 진행됩니다. 바뀐 곳은 라운드마다 ' + ns.map(KN).join(' 곳, ') + ' 곳으로 늘어나고, 외우는 시간은 점점 짧아집니다.'],
       ['라운드 점수 합계로 순위\n동점이면 <b>' + ns.length + '라운드</b> 점수', '모든 라운드의 점수를 더해 순위를 정합니다. 합계가 같다면, 마지막 라운드 점수가 높은 모둠이 앞섭니다.'],
       ['', '기억은, 생각보다 쉽게 무너집니다. 그럼, 기억의 방을 시작하겠습니다.']] };
@@ -878,6 +899,23 @@ setInterval(function () { $('kConn').textContent = D ? ($('conn').className === 
 // 링크를 열면 바로 오프닝 (진행자 그림을 받을 때까지 잠깐 기다림). 소리가 막히면 '화면을 누르면 시작'.
 document.body.classList.add('kiosk');
 (function () { var t0 = Date.now(); (function w() { if (HOSTBG || !window.API_URL || Date.now() - t0 > 2500) hostOpen('intro'); else setTimeout(w, 100); })(); })();
+
+// ---------- 모둠 QR 띄우기 ----------
+function qrOpen() {
+  if (!D) { AFTERPIN = qrOpen; askPin(); return; }
+  $('qrov').classList.add('on'); drawQR(-1);
+}
+function drawQR(one) {
+  Promise.all([1, 2, 3, 4].map(function (t) { return img('qr' + t); })).then(function (u) {
+    var ts = one >= 0 ? [one] : [0, 1, 2, 3];
+    $('qrG').className = 'qg' + (one >= 0 ? ' one' : '');
+    $('qrG').innerHTML = ts.map(function (t) { return '<div class="qc" data-t="' + t + '" style="border-color:' + TC[t] + '"><img src="' + u[t] + '"><b>' + esc(S ? S.names[t] : (t + 1) + '모둠') + '</b></div>'; }).join('');
+    $('qrG').querySelectorAll('.qc').forEach(function (c) { c.onclick = function () { drawQR(one >= 0 ? -1 : +c.dataset.t); }; });
+  }).catch(function (e) { $('qrG').innerHTML = '<div style="color:#fff;font-size:22px">QR을 불러오지 못했습니다: ' + esc(e.message) + '</div>'; });
+}
+function qrClose() { $('qrov').classList.remove('on'); }
+$('kQR').onclick = qrOpen; $('lQR').onclick = qrOpen; $('hQR').onclick = qrOpen; $('qrX').onclick = qrClose;
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('qrov').classList.contains('on')) qrClose(); });
 
 $('vTest').onclick = function () { miniSay(['반갑습니다. 커뮤니티 파트 투, 최종전에 오신 것을 환영합니다.']); };
 </script>
