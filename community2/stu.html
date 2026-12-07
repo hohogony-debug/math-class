@@ -44,7 +44,7 @@ svg.lp{width:100%;max-width:720px;display:block;margin:0 auto;touch-action:manip
 var T = (parseInt(new URLSearchParams(location.search).get('t'), 10) - 1), K = new URLSearchParams(location.search).get('k');
 var S = null, off = 0, have = '', P = {}, busy = false, view = '', curId = '';
 var mem = { marks: [], img: null, imgA: null, r: -1 }, code = { picks: [], q: -1, deck: null, text: null }, loop = { E: {}, w: '', P: null, dirty: false, msg: '' };
-var GN = { mem: '① 기억의 방 — 달라진 그림 찾기', code: '② 비밀 코드', loop: '③ 울타리 치기 (개인전)', rect: '④ 직사각형 세기' };
+var GN = { mem: '① 기억의 방 — 달라진 그림 찾기', code: '② 비밀 코드', loop: '③ 울타리 치기 (개인전)', rect: '④ 직사각형 세기', eq: '④ 수식 신호등' };
 // 울타리 개인전: 이 기기를 쓰는 모둠원 번호(0~3), 기기에 기억
 var MB = -1; try { var mb0 = parseInt(localStorage.getItem('cm2mb_' + T), 10); if (mb0 >= 0 && mb0 < 4) MB = mb0; } catch (e) {}
 function $(i) { return document.getElementById(i); }
@@ -81,7 +81,7 @@ function tick() {
 
 function render() {
   var s = S; $('tn').textContent = s.names[T] + (s.g === 'loop' && MB >= 0 ? ' · ' + (MB + 1) + '번' : ''); $('gn').textContent = s.g ? GN[s.g] : '대기';
-  var key = s.g + '|' + JSON.stringify(s.g === 'mem' ? [s.mem.r, s.mem.ph, s.mem.sent, s.mem.inn, !!mem.img, !!mem.imgA] : s.g === 'code' ? [s.code.q, s.code.ph, !!s.code.mine, s.code.lock, s.code.inn, !!code.text] : s.g === 'loop' ? [s.loop.w, s.loop.ph, !!s.loop.mine, s.loop.lock, !!loop.P, MB] : s.g === 'rect' ? [s.rect.q, s.rect.ph, !!s.rect.mine, s.rect.wrong, s.rect.inn, !!rect.P] : 0);
+  var key = s.g + '|' + JSON.stringify(s.g === 'mem' ? [s.mem.r, s.mem.ph, s.mem.sent, s.mem.inn, !!mem.img, !!mem.imgA] : s.g === 'code' ? [s.code.q, s.code.ph, !!s.code.mine, s.code.lock, s.code.inn, !!code.text] : s.g === 'loop' ? [s.loop.w, s.loop.ph, !!s.loop.mine, s.loop.lock, !!loop.P, MB] : s.g === 'rect' ? [s.rect.q, s.rect.ph, !!s.rect.mine, s.rect.wrong, s.rect.inn, !!rect.P] : s.g === 'eq' ? [s.eq.q, s.eq.ph, !!s.eq.mine, s.eq.g, s.eq.inn] : 0);
   if (key === view) return;   // 바뀐 것 없으면 그대로 (그리던 중 지워지지 않게)
   view = key;
   if (!s.g) return $('app').innerHTML = '<div class="box big">칠판을 보세요.<div class="mut" style="font-size:16px;margin-top:10px">게임이 시작되면 이 화면이 바뀝니다.</div></div>';
@@ -89,6 +89,7 @@ function render() {
   if (s.g === 'code') return rCode(s.code);
   if (s.g === 'loop') return rLoop(s.loop);
   if (s.g === 'rect') return rRect(s.rect);
+  if (s.g === 'eq') return rEq(s.eq);
 }
 
 // ---------- ① 기억의 방 ----------
@@ -319,6 +320,40 @@ function rectSend() {
     $('rs').disabled = true;
     run('stuRect', [T, K, S.rect.q, v]).then(function () { view = ''; poll(); }).catch(function (e) { alertBox(e.message); $('rs').disabled = false; });
   });
+}
+
+// ---------- ④ 수식 신호등 ----------
+var EQK = ['7', '8', '9', '+', '4', '5', '6', '-', '1', '2', '3', '*', '0', '^', '=', '/'];
+var EQSHOW = { '*': '×', '/': '÷', '-': '−' }, EQC = { G: '#1f9d55', Y: '#e0a800', R: '#c63b3b' };
+var eqs = { q: -1, cur: '' };
+function eqCh(c) { return EQSHOW[c] || c; }
+function rEq(x) {
+  var A = $('app');
+  if (eqs.q !== x.q) eqs = { q: x.q, cur: '' };
+  if (!x.inn) return A.innerHTML = '<div class="box big">' + (x.q + 1) + '번 문제<br><span class="mut" style="font-size:16px">이번 문제는 우리 모둠 차례가 아닙니다. 칠판을 보세요.</span></div>';
+  if (x.ph === 'idle') return A.innerHTML = '<div class="box big">④ 수식 신호등<br><span class="mut" style="font-size:16px">곧 문제가 열립니다.</span></div>';
+  var open = x.ph === 'open', used = x.g.length, can = open && !x.mine && used < x.max;
+  var best = {}; x.g.forEach(function (r) { r[0].split('').forEach(function (c, i) { var f = r[1][i], o = best[c]; if (f === 'G' || (f === 'Y' && o !== 'G') || (f === 'R' && !o)) best[c] = f; }); });
+  var st = x.mine ? '<div class="msg ok">🎉 ' + x.mine.n + '번 만에 맞혔습니다! (' + x.mine.rank + '등)</div>' : used >= x.max ? '<div class="msg bad">추측을 모두 썼습니다.</div>' : '';
+  if (x.ph === 'done') st += '<div class="msg info">정답: <b style="font-size:22px">' + x.ans.split('').map(eqCh).join(' ') + '</b></div>';
+  var cell = function (c, f, sz) { return '<div style="width:' + sz + 'px;height:' + sz + 'px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:' + Math.round(sz * .55) + 'px;' + (f ? 'background:' + EQC[f] + ';color:#fff' : 'background:#fff;border:2px solid #c9d1e6;color:#16213a') + '">' + (c ? eqCh(c) : '') + '</div>'; };
+  var rows = x.g.map(function (r) { return '<div style="display:flex;gap:5px;margin:4px 0;justify-content:center">' + r[0].split('').map(function (c, i) { return cell(c, r[1][i], 40); }).join('') + '</div>'; }).join('');
+  var curRow = can ? '<div style="display:flex;gap:5px;margin:8px 0;justify-content:center">' + Array.apply(null, Array(9)).map(function (z, i) { return cell(eqs.cur[i] || '', '', 40); }).join('') + '</div>' : '';
+  var keys = can ? '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:420px;margin:10px auto">' + EQK.map(function (k) { var f = best[k]; return '<button class="eqk" data-k="' + k + '" style="font-size:26px;padding:12px 0;' + (f ? 'background:' + EQC[f] + ';color:#fff' : 'background:#e8edf8;color:#16213a') + '">' + eqCh(k) + '</button>'; }).join('') +
+    '<button class="gray" id="eqDel" style="grid-column:span 2;font-size:20px">⌫ 지우기</button><button id="eqSend" style="grid-column:span 2;font-size:20px">제출</button></div>' : '';
+  A.innerHTML = '<div class="box"><div class="row"><b>' + (x.q + 1) + '번 문제 · 추측 ' + used + ' / ' + x.max + '</b>' + (open ? '<span class="timer" style="margin-left:auto" data-t0="' + x.t0 + '" data-dur="' + x.dur + '"></span>' : '') + '</div>' +
+    '<div class="mut" style="margin:6px 0">숨은 9칸 수식(참인 식) 맞히기 · <b style="color:' + EQC.G + '">초록</b> 자리까지 맞음 · <b style="color:' + EQC.Y + '">노랑</b> 다른 자리 · <b style="color:' + EQC.R + '">빨강</b> 없음 · 추측하는 식은 참이 아니어도 됨 · 모둠이 같이 8번</div>' + st + rows + curRow + keys + '</div>';
+  if (can) {
+    A.querySelectorAll('.eqk').forEach(function (b) { b.onclick = function () { if (eqs.cur.length < 9) { eqs.cur += b.dataset.k; view = ''; render(); } }; });
+    $('eqDel').onclick = function () { eqs.cur = eqs.cur.slice(0, -1); view = ''; render(); };
+    $('eqSend').onclick = eqSend;
+  }
+  tick();
+}
+function eqSend() {
+  if (eqs.cur.length !== 9) return alertBox('9칸을 모두 채우세요.');
+  var g = eqs.cur; $('eqSend').disabled = true;
+  run('stuEq', [T, K, S.eq.q, g]).then(function () { eqs.cur = ''; view = ''; poll(); }).catch(function (e) { alertBox(e.message); $('eqSend').disabled = false; });
 }
 </script>
 </body></html>

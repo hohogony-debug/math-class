@@ -126,7 +126,7 @@ input{font:inherit;font-size:20px;padding:10px 12px;border-radius:10px;border:1p
 .lcard .sh{position:absolute;inset:0;background:linear-gradient(0deg,#000f 0%,#0009 38%,#0000 70%)}
 .lcard .no{position:absolute;left:1.4vw;top:1.2vw;font-size:max(13px,1.05vw);letter-spacing:.4em;color:#e6bb5e;font-weight:800;text-shadow:0 2px 8px #000}
 .lcard .nm{position:absolute;left:1.4vw;bottom:1.1vw;font-size:max(26px,2.5vw);font-weight:900;text-shadow:0 3px 14px #000}
-.lcard .st{position:absolute;right:1.2vw;bottom:1.5vw;font-size:max(13px,1.05vw);color:#ddd;background:#000b;border:1px solid #666;border-radius:99px;padding:.35vw 1vw}
+.lcard .st{position:absolute;right:1.2vw;top:1vw;font-size:max(13px,1.05vw);color:#ddd;background:#000b;border:1px solid #666;border-radius:99px;padding:.35vw 1vw}
 .lcard.done .st{color:#8be8ab;border-color:#2c7}
 .lcard .big0{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9vw;font-weight:900;color:#e6bb5e22}
 .lbot{margin-top:5vh;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
@@ -159,7 +159,7 @@ body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:cente
 </style></head>
 <body>
 <header><h1>커뮤니티 Part 2 · 최종전</h1>
-<button class="tab on" data-s="home">규칙</button><button class="tab" data-s="mem">① 기억의 방</button><button class="tab" data-s="code">② 비밀 코드</button><button class="tab" data-s="loop">③ 울타리 치기</button><button class="tab" data-s="rect">④ 직사각형</button><button class="tab" data-s="res">결과</button><button class="tab" data-s="set">설정</button>
+<button class="tab on" data-s="home">규칙</button><button class="tab" data-s="mem">① 기억의 방</button><button class="tab" data-s="code">② 비밀 코드</button><button class="tab" data-s="loop">③ 울타리 치기</button><button class="tab" data-s="eq">④ 수식 신호등</button><button class="tab" data-s="res">결과</button><button class="tab" data-s="set">설정</button>
 <button class="b g" id="hQR" style="margin-left:auto">📱 모둠 QR</button><button class="b y" id="toLobby">🎮 게임 화면</button><span id="conn">🔌 PIN 넣기</span></header>
 <div id="kbar"><button id="kBack">◀ 게임 선택</button><b id="kTitle"></b><span style="margin-left:auto" id="kConn"></span><button id="kQR">📱 모둠 QR</button><button id="kAdmin">⚙ 관리</button></div>
 <main>
@@ -209,6 +209,14 @@ body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:cente
   <span style="margin-left:auto" class="row"><button class="b y" data-host="rect">🎭 규칙 설명</button><span class="row" id="rectQs"></span></span></div></div>
  <div class="pan" id="rectMain"></div>
  <div class="pan" id="rectTable"></div>
+</section>
+
+<!-- ④ 수식 신호등 -->
+<section class="sec" id="s-eq">
+ <div class="pan"><div class="row"><h2 style="margin:0">④ 수식 신호등</h2><span class="mut">숨은 9칸 수식 맞히기 · 초록·노랑·빨강 힌트 · 추측 8번 · 맞힌 순서대로 4·3·2·1점</span>
+  <span style="margin-left:auto" class="row"><button class="b y" data-host="eq">🎭 규칙 설명</button><span class="row" id="eqQs"></span></span></div></div>
+ <div class="pan" id="eqMain"></div>
+ <div class="pan" id="eqTable"></div>
 </section>
 
 <!-- 결과 -->
@@ -301,6 +309,8 @@ function auto() {
   }
   if (S.g === 'code' && c.ph === 'open' && (nowS() > c.t0 + c.dur * 1000 + 3500 || c.who.every(function (t) { return c.solved.some(function (x) { return x.t === t; }); }))) { autoBusy = true; act('codeDone').then(function () { autoBusy = false; }); }
   if (S.g === 'loop' && l.ph === 'open' && l.w === 'main' && nowS() > l.t0 + l.dur * 1000 + 3500) { autoBusy = true; loopFinish().then(function () { autoBusy = false; }); }
+  var ex = S.eq;
+  if (S.g === 'eq' && ex.ph === 'open' && (nowS() > ex.t0 + ex.dur * 1000 + 3500 || ex.who.every(function (t) { return ex.solved.some(function (v) { return v.t === t; }) || (ex.g[t] || []).length >= D.eq.max; }))) { autoBusy = true; act('eqDone').then(function () { autoBusy = false; }); }
   var rx = S.rect;
   if (S.g === 'rect' && rx.ph === 'open' && (nowS() > rx.t0 + rx.dur * 1000 + 3500 || rx.who.every(function (t) { return rx.solved.some(function (v) { return v.t === t; }) || rx.wrong[t] !== undefined; }))) { autoBusy = true; act('rectDone').then(function () { autoBusy = false; }); }
 }
@@ -308,13 +318,14 @@ function full(on, src, t) { $('full').style.display = on ? 'flex' : 'none'; if (
 
 function draw() {
   if (!S) return;
-  var key = tab + JSON.stringify([S.g, S.mem.r, S.mem.ph, Object.keys(S.mem.subs), S.code.q, S.code.ph, S.code.solved, S.code.lock, S.loop.w, S.loop.ph, S.loop.done, S.loop.lock, S.prog, S.names, S.adj, S.rev, S.rect && [S.rect.q, S.rect.ph, S.rect.solved, S.rect.wrong, S.rect.pts]]);
+  var key = tab + JSON.stringify([S.g, S.mem.r, S.mem.ph, Object.keys(S.mem.subs), S.code.q, S.code.ph, S.code.solved, S.code.lock, S.loop.w, S.loop.ph, S.loop.done, S.loop.lock, S.prog, S.names, S.adj, S.rev, S.rect && [S.rect.q, S.rect.ph, S.rect.solved, S.rect.wrong, S.rect.pts], S.eq && [S.eq.q, S.eq.ph, S.eq.solved, S.eq.g, S.eq.pts]]);
   if (key === last) return; last = key;
   if (tab === 'home') drawMini();
   if (tab === 'mem') drawMem();
   if (tab === 'code') drawCode();
   if (tab === 'loop') drawLoop();
   if (tab === 'rect') drawRect();
+  if (tab === 'eq') drawEq();
   if (tab === 'res') drawRes();
   if (tab === 'set') drawSet();
   if ($('lobby').classList.contains('on')) drawLobby();
@@ -335,7 +346,7 @@ function gameRanks() {
   var r = [ranks(memRaw, memTb), ranks(codeRaw, codeTb)];
   var lo = loopOrder(); r.push(lo ? [0, 1, 2, 3].map(function (t) { return lo.rank[t] + 0; }) : [0, 0, 0, 0].map(function () { return null; }));
   if (lo) r[2] = r[2].map(function (x, t) { return x; });
-  r.push(ranks(rectRaw));
+  r.push(ranks(eqRaw));   // ④ = 수식 신호등 (2026-12-07 직사각형 세기 대신)
   return r;
 }
 function pts(rank) { return rank ? [4, 3, 2, 1][rank - 1] : 0; }
@@ -344,10 +355,10 @@ function finalRanks() { var tot = totals(), lr = gameRanks()[2]; return ranks(fu
 
 function drawMini() {
   var g = gameRanks(), tot = totals();
-  $('miniScore').innerHTML = '<h3>현재 점수</h3><table><tr><th></th><th>① 기억</th><th>② 코드</th><th>③ 울타리</th><th>④ 직사각형</th><th>합계</th></tr>' +
+  $('miniScore').innerHTML = '<h3>현재 점수</h3><table><tr><th></th><th>① 기억</th><th>② 코드</th><th>③ 울타리</th><th>④ 신호등</th><th>합계</th></tr>' +
     [0, 1, 2, 3].map(function (t) { return '<tr><td class="tn">' + nm(t) + '</td>' + g.map(function (r) { return '<td>' + (r[t] && played(g.indexOf(r)) ? pts(r[t]) : '·') + '</td>'; }).join('') + '<td><b>' + tot[t] + '</b></td></tr>'; }).join('') + '</table>';
 }
-function played(i) { if (i === 0) return S.mem.sc.some(function (s) { return s.length; }); if (i === 1) return S.code.pts.some(function (s) { return s.length; }); if (i === 3) return S.rect.pts.some(function (s) { return s.length; }); return !!S.loopFinal; }
+function played(i) { if (i === 0) return S.mem.sc.some(function (s) { return s.length; }); if (i === 1) return S.code.pts.some(function (s) { return s.length; }); if (i === 3) return S.eq.pts.some(function (s) { return s.length; }); return !!S.loopFinal; }
 
 // ---------- ① 기억의 방 ----------
 function drawMem() {
@@ -556,10 +567,52 @@ function drawRect() {
   $('rectTable').innerHTML = '<table><tr><th></th>' + D.rect.map(function (q, i) { return '<th>' + (i + 1) + '번</th>'; }).join('') + '<th>조정</th><th>합계</th><th>순위</th></tr>' + rows.join('') + '</table><p class="mut">문제마다 맞힌 순서대로 4·3·2·1점, 모둠마다 답은 한 번. 한 문제도 안 했으면 이 게임은 최종 점수에 들어가지 않습니다.</p>';
 }
 
+
+// ---------- ④ 수식 신호등 (데블스 플랜: 데드 어게인 결승) ----------
+var EQSHOW = { '*': '×', '/': '÷', '-': '−' };
+function eqCh(c) { return EQSHOW[c] || c; }
+function eqRaw(t) { var p = S.eq.pts[t] || [], s = 0; for (var i = 0; i < p.length; i++) s += p[i] || 0; return s + S.adj[3][t]; }
+function eqDoneQ(q) { return S.eq.pts.some(function (p) { return p[q] !== undefined; }); }
+function eqNext() { for (var q = 0; q < D.eq.n; q++) if (!eqDoneQ(q)) return q; return -1; }
+function eqGo(q) { act('eqOpen', { q: q, who: [0, 1, 2, 3], dur: 300 }); }
+var EQC = { G: '#1f9d55', Y: '#e0a800', R: '#c63b3b' };
+function eqRow(gs, fb, showSym, big) {   // 9칸 한 줄
+  var sz = big ? 54 : 30;
+  return '<div style="display:flex;gap:4px;margin:3px 0">' + fb.split('').map(function (f, i) {
+    return '<div style="width:' + sz + 'px;height:' + sz + 'px;border-radius:7px;background:' + EQC[f] + ';color:#fff;font-weight:900;font-size:' + (sz * .55) + 'px;display:flex;align-items:center;justify-content:center">' + (showSym ? esc(eqCh(gs[i])) : '') + '</div>';
+  }).join('') + '</div>';
+}
+function drawEq() {
+  var x = S.eq, n = D.eq.n, nq = eqNext(), max = D.eq.max;
+  $('eqQs').innerHTML = Array.apply(null, Array(n)).map(function (z, i) { return '<button class="b ' + (x.q === i && S.g === 'eq' ? '' : 'g') + '" data-q="' + i + '">' + (i + 1) + '번</button>'; }).join('');
+  $('eqQs').querySelectorAll('button').forEach(function (b) { b.onclick = function () { var q = +b.dataset.q; if (eqDoneQ(q)) modal((q + 1) + '번 문제를 다시 열까요?', '<p style="color:var(--bad)">이 문제 점수가 새로 매겨집니다.</p>').then(function (y) { if (y) eqGo(q); }); else eqGo(q); }; });
+  var goBtn = nq >= 0 ? '<button class="b go" id="eqGoB">▶ ' + (nq + 1) + '번 문제 열기</button>' : '<button class="b y go" id="eqBack">◀ 게임 선택으로 (최종 순위 발표)</button>';
+  var M = $('eqMain');
+  if (S.g !== 'eq' || x.ph === 'idle') M.innerHTML = '<div class="gorow">' + goBtn + '<span class="mut" style="font-size:20px">숨은 수식 9칸 · 추측 ' + max + '번 · 문제마다 5분 · 시간이 모자라면 언제든 그만두고 게임 선택으로</span></div>';
+  else {
+    var done = x.ph === 'done';
+    M.innerHTML = '<div class="row"><h2 style="margin:0">' + (x.q + 1) + '번 문제</h2>' +
+      (x.ph === 'open' ? '<span class="timer" style="margin-left:auto;font-size:54px" data-t0="' + x.t0 + '" data-dur="' + x.dur + '"></span><button class="b g" id="eMore">+1분</button><button class="b r" id="eClose">마감</button>' : '<span class="mut" style="margin-left:auto">마감</span>') + '</div>' +
+      (done ? '<div id="eAns" style="margin:12px 0"></div>' : '<div class="mut" style="font-size:18px;margin:8px 0">초록 = 자리까지 맞음 · 노랑 = 수식에 있지만 다른 자리 · 빨강 = 수식에 없음 · 진행 중에는 색만 보입니다</div>') +
+      '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px">' + x.who.map(function (t) {
+        var gs = x.g[t] || [], i = x.solved.findIndex(function (v) { return v.t === t; });
+        var st = i >= 0 ? '✅ ' + (i + 1) + '등 · ' + x.solved[i].n + '번 만에 (' + fmt(Math.round(x.solved[i].at / 1000)) + ')' : gs.length >= max ? '❌ 추측을 다 씀' : '추측 ' + gs.length + ' / ' + max;
+        return '<div class="pan" style="margin:0;padding:12px"><div class="row" style="margin-bottom:6px"><b style="font-size:20px">' + nm(t) + '</b><span style="margin-left:auto;font-size:18px">' + st + '</span></div>' +
+          gs.map(function (r) { return eqRow(r[0], r[1], done, false); }).join('') + '</div>';
+      }).join('') + '</div>' + (done ? '<div class="gorow">' + goBtn + '</div>' : '');
+    if (done) ans('eq', x.q).then(function (a) { if ($('eAns')) $('eAns').innerHTML = '<div class="row" style="gap:16px"><b style="font-size:26px">정답</b>' + eqRow(a.ans, 'GGGGGGGGG', true, true) + '</div>'; });
+    if ($('eMore')) { $('eMore').onclick = function () { act('eqMore'); }; $('eClose').onclick = function () { act('eqDone'); }; }
+  }
+  if ($('eqGoB')) $('eqGoB').onclick = function () { eqGo(nq); };
+  if ($('eqBack')) $('eqBack').onclick = lobbyOpen;
+  var rows = [0, 1, 2, 3].map(function (t) { var p = x.pts[t] || []; return '<tr><td class="tn">' + nm(t) + '</td>' + Array.apply(null, Array(n)).map(function (z, i) { return '<td>' + nv(p[i]) + '</td>'; }).join('') + '<td>' + (S.adj[3][t] || '') + '</td><td><b>' + eqRaw(t) + '</b></td><td class="rank">' + (played(3) ? ranks(eqRaw)[t] + '위' : '') + '</td></tr>'; });
+  $('eqTable').innerHTML = '<table><tr><th></th>' + Array.apply(null, Array(n)).map(function (z, i) { return '<th>' + (i + 1) + '번</th>'; }).join('') + '<th>조정</th><th>합계</th><th>순위</th></tr>' + rows.join('') + '</table><p class="mut">문제마다 9칸을 모두 초록으로 만든 순서대로 4·3·2·1점. 한 문제도 안 했으면 이 게임은 최종 점수에 들어가지 않습니다.</p>';
+}
+
 // ---------- 결과 ----------
 function drawRes() {
   var g = gameRanks(), tot = totals(), fr = finalRanks();
-  $('resTable').innerHTML = '<h2>게임별 순위 → 점수</h2><table><tr><th></th><th>① 기억의 방</th><th>② 비밀 코드</th><th>③ 울타리</th><th>④ 직사각형</th><th>조정</th><th>합계</th><th>최종</th><th>누적 점수</th></tr>' +
+  $('resTable').innerHTML = '<h2>게임별 순위 → 점수</h2><table><tr><th></th><th>① 기억의 방</th><th>② 비밀 코드</th><th>③ 울타리</th><th>④ 수식 신호등</th><th>조정</th><th>합계</th><th>최종</th><th>누적 점수</th></tr>' +
     [0, 1, 2, 3].map(function (t) { return '<tr><td class="tn">' + nm(t) + '</td>' + g.map(function (r, i) { return '<td>' + (played(i) && r[t] ? r[t] + '위 <b>' + pts(r[t]) + '</b>' : '·') + '</td>'; }).join('') + '<td>' + (S.adj[2][t] || '') + '</td><td><b style="font-size:24px">' + tot[t] + '</b></td><td class="rank">' + fr[t] + '위</td><td style="color:var(--gold);font-weight:900">+' + [20, 15, 10, 5][fr[t] - 1] + '</td></tr>'; }).join('') + '</table><p class="mut">합계가 같으면 ③ 울타리 치기 순위가 높은 모둠이 앞섭니다.</p>';
   drawRev();
 }
@@ -574,7 +627,7 @@ $('revReset').onclick = function () { act('rev', 0); };
 // ---------- 설정 ----------
 function drawSet() {
   $('nameIn').innerHTML = [0, 1, 2, 3].map(function (t) { return '<input class="nmI" value="' + esc(S.names[t]) + '" style="width:200px;border-left:8px solid ' + TC[t] + '">'; }).join('');
-  $('adjBox').innerHTML = '<table><tr><th></th><th>① 기억(원점수)</th><th>② 코드(원점수)</th><th>④ 직사각형(원점수)</th><th>합계 점수</th></tr>' + [0, 1, 2, 3].map(function (t) {
+  $('adjBox').innerHTML = '<table><tr><th></th><th>① 기억(원점수)</th><th>② 코드(원점수)</th><th>④ 신호등(원점수)</th><th>합계 점수</th></tr>' + [0, 1, 2, 3].map(function (t) {
     return '<tr><td class="tn">' + nm(t) + '</td>' + [0, 1, 3, 2].map(function (g) { return '<td><button class="b g" data-g="' + g + '" data-t="' + t + '" data-d="-1">−</button> <b style="display:inline-block;width:40px">' + S.adj[g][t] + '</b> <button class="b g" data-g="' + g + '" data-t="' + t + '" data-d="1">+</button></td>'; }).join('') + '</tr>';
   }).join('') + '</table>';
   $('adjBox').querySelectorAll('button').forEach(function (b) { b.onclick = function () { act('adj', { g: +b.dataset.g, t: +b.dataset.t, d: +b.dataset.d }); }; });
@@ -604,6 +657,12 @@ var VOICE = {
 "바뀐 곳을 맞히면 1점을 얻습니다. 틀린 곳을 표시해도, 점수는 깎이지 않습니다.": "voice/mem_04b.wav",
 "게임은 세 라운드로 진행됩니다. 바뀐 곳은 라운드마다 여덟 곳, 아홉 곳, 열세 곳으로 늘어나고, 외우는 시간은 점점 짧아집니다.": "voice/mem_05b.wav",
 "이번 게임은 개인전입니다. 모둠원이 각자 자기 태블릿으로 풀고, 모둠에서 가장 먼저 완성한 사람의 기록이 그 모둠의 기록이 됩니다.": "voice/loop_01b.wav",
+"보너스 게임, 수식 신호등입니다.": "voice/eq_00.wav",
+"아홉 칸짜리 수식 하나가 숨어 있습니다. 숫자와 더하기, 빼기, 곱하기, 나누기, 거듭제곱, 그리고 등호로 이루어진, 참인 수식입니다.": "voice/eq_01.wav",
+"아홉 칸을 채워 추측하면, 칸마다 불이 켜집니다. 초록은 자리까지 맞음, 노랑은 수식 안에 있지만 다른 자리, 빨강은 수식에 없음입니다.": "voice/eq_02.wav",
+"추측은 모둠마다 여덟 번까지입니다. 추측하는 식은, 참이 아니어도 됩니다.": "voice/eq_03.wav",
+"아홉 칸을 모두 초록으로 만든 순서대로, 4점, 3점, 2점, 1점을 얻습니다. 문제마다 제한 시간은 5분입니다.": "voice/eq_04.wav",
+"빛은 거짓말을 하지 않습니다. 그럼, 수식 신호등을 시작하겠습니다.": "voice/eq_05.wav",
 "보너스 게임, 직사각형 세기입니다.": "voice/rect_00.wav",
 "칠판과 태블릿에 숫자판이 나타납니다. 칸으로 이루어진 직사각형을 생각하십시오. 한 칸짜리와 정사각형도 직사각형입니다.": "voice/rect_01.wav",
 "직사각형 안에 든 숫자를 모두 더해 목표 수가 되는 직사각형이, 모두 몇 개인지 세십시오. 빈칸은 0입니다.": "voice/rect_02.wav",
@@ -726,6 +785,13 @@ function NAR(key) {
       ['문제 <b>' + nq + '개</b> · 문제마다 <b>4분</b>\n동점이면 연장 문제', '문제는 모두 ' + KN(nq) + ' 개, 문제마다 제한 시간은 4분입니다. 합계가 같은 모둠이 있다면, 연장 문제로 승부를 가립니다.'],
       ['', '빠른 모둠이 이기는 게임입니다. 하지만, 틀리는 순간 멈추게 됩니다. 그럼, 비밀 코드를 시작하겠습니다.']] };
   }
+  if (key === 'eq') return { t: 'Game 4', L: [
+    ['④ <b>수식 신호등</b>', '보너스 게임, 수식 신호등입니다.'],
+    ['숨은 수식\n<b>아홉 칸</b>', '아홉 칸짜리 수식 하나가 숨어 있습니다. 숫자와 더하기, 빼기, 곱하기, 나누기, 거듭제곱, 그리고 등호로 이루어진, 참인 수식입니다.'],
+    ['<b>초록</b> 자리까지 맞음\n노랑 다른 자리 · 빨강 없음', '아홉 칸을 채워 추측하면, 칸마다 불이 켜집니다. 초록은 자리까지 맞음, 노랑은 수식 안에 있지만 다른 자리, 빨강은 수식에 없음입니다.'],
+    ['추측은 모둠마다\n<b>여덟 번</b>', '추측은 모둠마다 여덟 번까지입니다. 추측하는 식은, 참이 아니어도 됩니다.'],
+    ['먼저 맞힌 순서\n<b>4 · 3 · 2 · 1점</b>', '아홉 칸을 모두 초록으로 만든 순서대로, 4점, 3점, 2점, 1점을 얻습니다. 문제마다 제한 시간은 5분입니다.'],
+    ['', '빛은 거짓말을 하지 않습니다. 그럼, 수식 신호등을 시작하겠습니다.']] };
   if (key === 'rect') return { t: 'Game 4', L: [
     ['④ <b>직사각형 세기</b>', '보너스 게임, 직사각형 세기입니다.'],
     ['숫자판 위의\n<b>직사각형</b>', '칠판과 태블릿에 숫자판이 나타납니다. 칸으로 이루어진 직사각형을 생각하십시오. 한 칸짜리와 정사각형도 직사각형입니다.'],
@@ -795,11 +861,11 @@ $('hStop').onclick = function (e) { e.stopPropagation(); hostClose(); };
 $('hSkip').onclick = function (e) { e.stopPropagation(); hostSkip(); };
 function hostSkip() { var k = H.key; hostClose(); afterNar(k); }
 // 설명이 끝나면(또는 건너뛰면) 바로 다음 단계로: 오프닝 → 기억의 방 설명 → 기억의 방 화면 / 게임 설명 → 그 게임 화면
-var GNAME = { home: '규칙', mem: '① 기억의 방', code: '② 비밀 코드', loop: '③ 울타리 치기', rect: '④ 직사각형 세기', res: '결과', set: '설정' };
+var GNAME = { home: '규칙', mem: '① 기억의 방', code: '② 비밀 코드', loop: '③ 울타리 치기', rect: '④ 직사각형 세기', eq: '④ 수식 신호등', res: '결과', set: '설정' };
 function gotoTab(s) { var b = document.querySelector('.tab[data-s="' + s + '"]'); if (b) b.click(); $('kTitle').textContent = GNAME[s] || ''; }
 function afterNar(k) {
   if (k === 'intro') lobbyOpen();
-  else if (k === 'mem' || k === 'code' || k === 'loop' || k === 'rect') gotoTab(k);
+  else if (k === 'mem' || k === 'code' || k === 'loop' || k === 'rect' || k === 'eq') gotoTab(k);
 }
 function nextGame(g) { gotoTab(g); setTimeout(function () { hostOpen(g); }, 300); }
 document.addEventListener('keydown', function (e) {
@@ -865,11 +931,12 @@ $('vReadRev').onchange = function () { HV.readRev = this.checked; hvSave(); };
 $('vRec').checked = HV.rec !== false; $('vRec').onchange = function () { HV.rec = this.checked; hvSave(); };
 
 // ---------- 게임 선택 화면 (2026-12-01) ----------
-var LG = [['mem', 'GAME 1', '기억의 방', 'title_mem.webp'], ['code', 'GAME 2', '비밀 코드', 'title_code.webp'], ['loop', 'GAME 3', '울타리 치기', 'title_loop.webp'], ['rect', 'GAME 4', '직사각형 세기', 'title_rect.webp']];
+var LG = [['mem', 'GAME 1', '기억의 방', 'title_mem.webp'], ['code', 'GAME 2', '비밀 코드', 'title_code.webp'], ['loop', 'GAME 3', '울타리 치기', 'title_loop.webp'], ['eq', 'GAME 4', '수식 신호등', 'title_eq.webp']];
 function lobbyStat(g) {
   if (!S || !D) return ['', false];
   if (g === 'mem') { var k = D.mem.filter(function (x, r) { return memDoneR(r); }).length; return [k === D.mem.length ? '완료 ✓' : k ? k + ' / ' + D.mem.length + ' 라운드' : '시작 전', k === D.mem.length]; }
   if (g === 'code') { var n = D.code.qs.length - 1, j = 0; for (var q = 0; q < n; q++) if (codeDoneQ(q)) j++; return [j === n ? '완료 ✓' : j ? j + ' / ' + n + ' 문제' : '시작 전', j === n]; }
+  if (g === 'eq') { var m3 = D.eq.n, j3 = 0; for (var q3 = 0; q3 < m3; q3++) if (eqDoneQ(q3)) j3++; return [j3 === m3 ? '완료 ✓' : j3 ? j3 + ' / ' + m3 + ' 문제' : '보너스 · 시간 되면', j3 === m3]; }
   if (g === 'rect') { var m2 = D.rect.length, j2 = 0; for (var q2 = 0; q2 < m2; q2++) if (rectDoneQ(q2)) j2++; return [j2 === m2 ? '완료 ✓' : j2 ? j2 + ' / ' + m2 + ' 문제' : '보너스 · 시간 되면', j2 === m2]; }
   return [S.loopFinal ? '완료 ✓' : '시작 전', !!S.loopFinal];
 }
