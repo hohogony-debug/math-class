@@ -610,15 +610,17 @@ function drawEq() {
 }
 
 // ---------- 결과 ----------
+var ACC0 = [35.5, 42, 40.5, 29];   // 2026-12-14 사용자: 이 게임 전까지 심화반 누적 점수(1~4모둠). 결과 화면에 '지금까지 → 반영 후'로 표시
+function accAfter(t, r) { return Math.round((ACC0[t] + [20, 15, 10, 5][r - 1]) * 10) / 10; }
 function drawRes() {
   var g = gameRanks(), tot = totals(), fr = finalRanks();
-  $('resTable').innerHTML = '<h2>게임별 순위 → 점수</h2><table><tr><th></th><th>① 기억의 방</th><th>② 비밀 코드</th><th>③ 울타리</th><th>④ 수식 신호등</th><th>조정</th><th>합계</th><th>최종</th><th>누적 점수</th></tr>' +
-    [0, 1, 2, 3].map(function (t) { return '<tr><td class="tn">' + nm(t) + '</td>' + g.map(function (r, i) { return '<td>' + (played(i) && r[t] ? r[t] + '위 <b>' + pts(r[t]) + '</b>' : '·') + '</td>'; }).join('') + '<td>' + (S.adj[2][t] || '') + '</td><td><b style="font-size:24px">' + tot[t] + '</b></td><td class="rank">' + fr[t] + '위</td><td style="color:var(--gold);font-weight:900">+' + [20, 15, 10, 5][fr[t] - 1] + '</td></tr>'; }).join('') + '</table><p class="mut">합계가 같으면 ③ 울타리 치기 순위가 높은 모둠이 앞섭니다.</p>';
+  $('resTable').innerHTML = '<h2>게임별 순위 → 점수</h2><table><tr><th></th><th>① 기억의 방</th><th>② 비밀 코드</th><th>③ 울타리</th><th>④ 수식 신호등</th><th>조정</th><th>합계</th><th>최종</th><th>누적 +</th><th>지금까지</th><th>반영 후</th></tr>' +
+    [0, 1, 2, 3].map(function (t) { return '<tr><td class="tn">' + nm(t) + '</td>' + g.map(function (r, i) { return '<td>' + (played(i) && r[t] ? r[t] + '위 <b>' + pts(r[t]) + '</b>' : '·') + '</td>'; }).join('') + '<td>' + (S.adj[2][t] || '') + '</td><td><b style="font-size:24px">' + tot[t] + '</b></td><td class="rank">' + fr[t] + '위</td><td style="color:var(--gold);font-weight:900">+' + [20, 15, 10, 5][fr[t] - 1] + '</td><td>' + ACC0[t] + '</td><td style="color:var(--gold);font-weight:900;font-size:24px">' + accAfter(t, fr[t]) + '</td></tr>'; }).join('') + '</table><p class="mut">합계가 같으면 ③ 울타리 치기 순위가 높은 모둠이 앞섭니다.</p>';
   drawRev();
 }
 function drawRev() {
   var fr = finalRanks(), order = [0, 1, 2, 3].sort(function (a, b) { return fr[b] - fr[a]; }), tot = totals(), n = S.rev || 0;
-  $('revList').innerHTML = order.map(function (t, i) { return '<div class="rv ' + (i < n ? 'show' : '') + '" style="' + (fr[t] === 1 && i < n ? 'background:linear-gradient(90deg,#5a4300,#2a2000);border:2px solid var(--gold)' : '') + '"><span style="width:90px">' + fr[t] + '위</span>' + nm(t) + '<span class="mut" style="font-size:22px">' + tot[t] + '점</span><span class="p">+' + [20, 15, 10, 5][fr[t] - 1] + '</span>' + (fr[t] === 1 ? ' 🏆' : '') + '</div>'; }).join('');
+  $('revList').innerHTML = order.map(function (t, i) { return '<div class="rv ' + (i < n ? 'show' : '') + '" style="' + (fr[t] === 1 && i < n ? 'background:linear-gradient(90deg,#5a4300,#2a2000);border:2px solid var(--gold)' : '') + '"><span style="width:90px">' + fr[t] + '위</span>' + nm(t) + '<span class="mut" style="font-size:22px">' + tot[t] + '점</span><span class="p">+' +[20, 15, 10, 5][fr[t] - 1] + ' <span style="font-size:.6em;color:#ddd;font-weight:700">누적 ' + ACC0[t] + ' → ' + accAfter(t, fr[t]) + '</span></span>' + (fr[t] === 1 ? ' 🏆' : '') + '</div>'; }).join('');
   $('revBtn').textContent = n >= 4 ? '🏆 발표 끝' : (4 - n) + '위 공개 ▶';
 }
 $('revBtn').onclick = function () { if ((S.rev || 0) < 4) act('rev', (S.rev || 0) + 1).then(function () { if (HV.readRev) readReveal(S.rev); }); };
