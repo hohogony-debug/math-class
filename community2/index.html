@@ -152,6 +152,8 @@ body.kiosk main{padding-bottom:96px}
 #ksteps button.done{color:#8ff0bd!important;border-color:#2b6b4c!important}
 #ksteps button.cur{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
 #ksteps i{color:#4a557f;font-style:normal}
+.memAbtn button{padding:9px 14px;font-size:16px;white-space:nowrap}
+#memMain .chips .chip{white-space:nowrap}
 .midov{position:fixed;inset:0;z-index:58;display:none;background:radial-gradient(ellipse at 50% 30%,#1c2647 0%,#05070e 75%);color:#eee;flex-direction:column;align-items:center;justify-content:center;padding:3vh 4vw}
 .midov.on{display:flex}
 .midov .mh{font-size:max(28px,3.2vw);font-weight:900;padding:.4vh 3vw;border:2px solid #c9a24a;border-radius:14px;background:#2a1f4a;color:#fff;margin-bottom:3vh}
@@ -416,9 +418,12 @@ function drawMem() {
       '<button class="b g" id="memRev">지난 ' + rn(m.r) + ' 정답 보기</button></div>';
   }
   else if (m.ph === 'done') {
-    M.innerHTML = '<div class="row"><h2 style="margin:0">' + rn(m.r) + ' 정답</h2><span class="mut">빨간 원 = 바뀐 곳 · 색 점 = 모둠 표시(흐린 점은 헛짚음)</span><span style="margin-left:auto" class="row"><button class="b g" id="memA">원본 보기</button><button class="b g" id="memB">바뀐 그림 보기</button>' +
-      (nr < n ? '<button class="b go" id="memGo">▶ ' + rn(nr) + ' 시작</button>' : '<button class="b y go" id="memNextG">◀ 게임 선택으로 (다음: ② 비밀 코드)</button>') + '</span></div>' +
-      '<div class="chips" style="margin:10px 0">' + m.who.map(function (t) { var r = m.subs[t]; return '<span class="chip">' + nm(t) + ' ' + (r ? '맞힘 ' + r.hit + ' · 헛짚음 ' + r.wrong + ' → <b style="color:var(--gold)">' + r.sc + '점</b>' : '미제출 0점') + '</span>'; }).join('') + '</div>' +
+    // 12-15: 정답 화면도 바뀐 그림처럼 크게 — 제목·모둠 점수·버튼을 한 줄로 모으고, 그림 칸은 memShow 에서 화면 높이에 맞춤
+    M.innerHTML = '<div class="row" style="gap:12px"><h2 style="margin:0;white-space:nowrap">' + rn(m.r) + ' 정답</h2>' +
+      '<div class="chips" style="margin:0">' + m.who.map(function (t) { var r = m.subs[t]; return '<span class="chip">' + nm(t) + ' ' + (r ? '맞힘 ' + r.hit + ' · 헛짚음 ' + r.wrong + ' → <b style="color:var(--gold)">' + r.sc + '점</b>' : '미제출 0점') + '</span>'; }).join('') + '</div>' +
+      '<span style="margin-left:auto;flex-wrap:nowrap;gap:8px" class="row memAbtn"><button class="b g" id="memA">원본</button><button class="b g" id="memB">바뀐 그림</button>' +
+      (nr < n ? '<button class="b" id="memGo">▶ ' + rn(nr) + ' 시작</button>' : '<button class="b y" id="memNextG">◀ 게임 선택으로</button>') + '</span></div>' +
+      '<div class="mut" style="font-size:14px;margin:4px 0 6px">빨간 원 = 바뀐 곳 · 색 점 = 모둠 표시(흐린 점은 헛짚음)</div>' +
       '<div class="stage" id="memStage"></div>';
     memShow('b');
     $('memA').onclick = function () { memShow('a'); }; $('memB').onclick = function () { memShow('b'); };
@@ -456,6 +461,14 @@ function memShow(which) {
     var u = a[0], df = a[1].diffs, st = $('memStage'); if (!st) return;
     st.innerHTML = '<img src="' + u + '">' + df.map(function (d) { return '<div class="circ" style="left:' + d[0] * 100 + '%;top:' + d[1] * 100 + '%;width:' + d[2] * 200 + '%;aspect-ratio:1"></div>'; }).join('') +
       (which === 'b' ? m.who.map(function (t) { var r = m.subs[t]; return r ? r.m.map(function (p) { return '<div class="tm ' + (p[2] ? '' : 'x') + '" style="left:' + p[0] * 100 + '%;top:' + p[1] * 100 + '%;background:' + TC[t] + '">' + (t + 1) + '</div>'; }).join('') : ''; }).join('') : '');
+    var im = st.querySelector('img'), fit = function () {   // 12-15: 그림 칸을 화면 높이에 맞게 크게(동그라미·점은 % 위치라 같이 커짐)
+      var M = $('memMain'); if (!M || tab !== 'mem' || !im.naturalWidth) return;
+      var kb = document.body.classList.contains('kiosk') ? $('kbar').offsetHeight : 0;
+      window.scrollTo(0, M.getBoundingClientRect().top + window.scrollY - kb - 6);
+      var avail = window.innerHeight - st.getBoundingClientRect().top - 8;
+      st.style.maxWidth = 'none'; st.style.width = Math.max(300, Math.min(st.parentNode.clientWidth, avail * im.naturalWidth / im.naturalHeight)) + 'px';
+    };
+    if (im.complete) fit(); else im.onload = fit;
   });
 }
 function memStart(r) {
