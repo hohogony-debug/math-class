@@ -137,7 +137,7 @@ body.kiosk header{display:none}
 #sbar{display:none}
 body.kiosk.hasD #sbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:49;justify-content:center;gap:1.4vw;padding:8px 2vw 10px;background:linear-gradient(0deg,#05070ef8 60%,#05070e00);pointer-events:none}
 body.onfull #sbar{display:none!important}
-body.onres #sbar,body.onmemans #sbar{display:none!important}
+body.onres #sbar,body.onmemans #sbar,body.onmemopen #sbar{display:none!important}
 body.kiosk main{padding-bottom:96px}
 .sb{display:flex;align-items:center;gap:12px;min-width:15vw;padding:8px 18px;border-radius:14px;background:#151d38e8;border:2px solid var(--line);color:#eef2ff}
 .sb .bar{width:8px;align-self:stretch;border-radius:4px}
@@ -165,7 +165,7 @@ body.kiosk main{padding-bottom:96px}
 .midov .mr .tt small{font-size:max(14px,1.1vw);color:var(--mut);margin-left:4px}
 .midov .mf{margin-top:2.4vh;color:var(--mut);font-size:max(15px,1.3vw);text-align:center}
 .midov .mx{position:absolute;right:2vw;top:2vh;font:inherit;font-size:20px;font-weight:700;background:#1b1b22;color:#eee;border:1px solid #555;border-radius:12px;padding:10px 18px;cursor:pointer}
-body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:center;gap:14px;padding:10px 18px;background:#05070ef0;border-bottom:1px solid var(--line)}
+body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:center;gap:14px;padding:10px 18px;background:#05070e;border-bottom:1px solid var(--line)}
 #kbar button{font:inherit;font-size:18px;font-weight:700;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 16px;cursor:pointer}
 #kbar b{font-size:24px}
 #kbar #kConn{font-size:16px;cursor:pointer}
@@ -406,9 +406,10 @@ function drawMem() {
   var nr = memNext();
   if (S.g !== 'mem' || m.ph === 'idle') M.innerHTML = '<div class="gorow">' + (nr < n ? '<button class="b go" id="memGo">▶ ' + rn(nr) + ' 시작</button>' : '<button class="b y go" id="memNextG">◀ 게임 선택으로 (다음: ② 비밀 코드)</button>') + '<span class="mut" style="font-size:20px">누르면 칠판에 원본 그림이 ' + x.show + '초 동안 나오고, 끝나면 저절로 태블릿에 바뀐 그림이 나갑니다.</span></div>';
   else if (m.ph === 'show') { M.innerHTML = '<div class="row"><h2 style="margin:0">' + rn(m.r) + ' · 원본 공개 중</h2><span class="timer huge" style="margin-left:auto;font-size:60px" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>'; img('m' + m.r + 'b'); img('m' + m.r + 'a').then(function (u) { if (S.mem.ph === 'show') full(true, u, fmt(left(S.mem))); }); }
-  else if (m.ph === 'open') M.innerHTML = '<div class="row"><h2 style="margin:0">' + rn(m.r) + ' · 바뀐 그림 · 태블릿에서 표시 중</h2><span class="timer" style="margin-left:auto;font-size:60px" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>' +
-      '<div style="margin-top:10px;text-align:center"><img id="memOpenImg" style="max-width:100%;max-height:62vh;border-radius:12px;display:inline-block"></div>' +   // 2026-11-27: 칠판에도 바뀐 그림(정답 표시 없이)
-      '<div class="chips" style="margin-top:12px">' + m.who.map(function (t) { return '<span class="chip ' + (m.subs[t] ? 'ok' : '') + '">' + nm(t) + (m.subs[t] ? ' ✅ 제출' : ' … 표시 중') + '</span>'; }).join('') + '</div>' +
+  else if (m.ph === 'open') M.innerHTML = '<div class="row" style="gap:14px;flex-wrap:nowrap"><h2 style="margin:0;white-space:nowrap">' + rn(m.r) + ' · 바뀐 그림</h2>' +
+      '<div class="chips" style="margin:0">' + m.who.map(function (t) { return '<span class="chip ' + (m.subs[t] ? 'ok' : '') + '">' + nm(t) + (m.subs[t] ? ' ✅ 제출' : ' … 표시 중') + '</span>'; }).join('') + '</div>' +
+      '<span class="timer" style="margin-left:auto;font-size:52px;line-height:1" data-t0="' + m.t0 + '" data-dur="' + m.dur + '"></span></div>' +
+      '<div style="margin-top:8px;text-align:center"><img id="memOpenImg" style="height:max(62vh,calc(100vh - 150px));max-width:100%;object-fit:contain;border-radius:12px;display:inline-block"></div>' +   // 2026-11-27: 칠판에도 바뀐 그림(정답 표시 없이) · 12-15 약 1.4배로 키움(제출 현황은 제목 줄로)
       '<div class="row" style="margin-top:12px"><button class="b r go" id="memClose">⏭ 바로 마감하고 정답 보기</button><span class="mut" style="font-size:18px">(키보드 → 키로도 넘어갑니다)</span></div>';
   else if (m.ph === 'done' && MEMREV !== m.r) {
     M.innerHTML = '<div class="gorow">' + (nr < n ? '<button class="b go" id="memGo">▶ ' + rn(nr) + ' 시작</button>' : '<button class="b y go" id="memNextG">◀ 게임 선택으로 (다음: ② 비밀 코드)</button>') +
@@ -423,6 +424,7 @@ function drawMem() {
     $('memA').onclick = function () { memShow('a'); }; $('memB').onclick = function () { memShow('b'); };
   }
   if ($('memOpenImg')) img('m' + m.r + 'b').then(function (u) { var e = $('memOpenImg'); if (e && S.mem.ph === 'open') e.src = u; });
+  if ($('memOpenImg')) { var kb = document.body.classList.contains('kiosk') ? $('kbar').offsetHeight : 0; window.scrollTo(0, M.getBoundingClientRect().top + window.scrollY - kb - 6); }   // 12-15: 바뀐 그림이 화면을 채우게 위 제목 칸을 밀어 올림
   if ($('memClose')) $('memClose').onclick = memSkip;
   if ($('memGo')) $('memGo').onclick = function () { memGo(nr); };
   if ($('memRev')) $('memRev').onclick = function () { MEMREV = S.mem.r; last = ''; draw(); };
@@ -1023,7 +1025,8 @@ function drawBar() {
 function drawSteps() {
   var lob = $('lobby').classList.contains('on'), h = [];
   document.body.classList.toggle('onres', !lob && tab === 'res');
-  document.body.classList.toggle('onmemans', !lob && tab === 'mem' && S.mem.ph === 'done');   // 기억의 방 정답 그림 아래쪽을 가리지 않게   // 최종 발표 화면에서는 점수 띠를 숨겨 순위를 미리 보이지 않게
+  document.body.classList.toggle('onmemans', !lob && tab === 'mem' && S.mem.ph === 'done');
+  document.body.classList.toggle('onmemopen', !lob && tab === 'mem' && S.mem.ph === 'open');   // 바뀐 그림을 크게 보이는 동안   // 기억의 방 정답 그림 아래쪽을 가리지 않게   // 최종 발표 화면에서는 점수 띠를 숨겨 순위를 미리 보이지 않게
   h.push('<button data-k="intro">오프닝</button>');
   LG.forEach(function (x, i) {
     var st = lobbyStat(x[0]);
