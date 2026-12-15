@@ -21,14 +21,18 @@ button.gray{background:#e6e9f2;color:var(--ink)}button:disabled{opacity:.4}
 .wrap svg.ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .wrap svg.ink polyline{fill:none;stroke:#ff2d55;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.85;vector-effect:non-scaling-stroke}
 .mk.ok{border-color:#16c172}.mk.no{border-color:#ff2d55;border-style:dashed}
-.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
-.cd{border-radius:10px;border:3px solid transparent;padding:6px 4px;text-align:center;color:#fff;cursor:pointer;line-height:1.1;position:relative}
-.cd .L{font-size:24px;font-weight:800}.cd .n{font-size:15px;font-weight:700}.cd .s{font-size:22px}
-.cd.sel{border-color:var(--ink);outline:3px solid #ffd43b;transform:scale(1.04)}
-.c빨강{background:#d9363e}.c파랑{background:#2563c9}.c초록{background:#1f8a4c}.c노랑{background:#e0a800;color:#222}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
+.cd{position:relative;aspect-ratio:5/7;border-radius:10px;color:#fff;cursor:pointer;border:1px solid rgba(0,0,0,.35);container-type:inline-size;
+ box-shadow:inset 0 0 0 3px #fdfbf6,inset 0 0 0 4px rgba(0,0,0,.18),0 3px 7px rgba(0,0,0,.35);
+ background-image:linear-gradient(155deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%,rgba(0,0,0,.12));transition:transform .12s}
+.cd .L{position:absolute;left:14%;top:9%;font-size:21px;font-size:30cqw;font-weight:900;line-height:1}
+.cd .n{position:absolute;right:14%;bottom:9%;font-size:18px;font-size:27cqw;font-weight:900;line-height:1}
+.cd .s{position:absolute;inset:0;display:grid;place-items:center;font-size:32px;font-size:46cqw;line-height:1;text-shadow:0 2px 3px rgba(0,0,0,.25)}
+.cd.sel{transform:translateY(-5px) scale(1.05);box-shadow:inset 0 0 0 3px #fff3c4,inset 0 0 0 4px rgba(0,0,0,.18),0 0 0 4px #ffd43b,0 6px 14px rgba(0,0,0,.45)}
+.c빨강{background-color:#d9363e}.c파랑{background-color:#2563c9}.c초록{background-color:#1f8a4c}.c노랑{background-color:#e0a800;color:#222}
 .q li{margin:6px 0;font-size:17px;line-height:1.5}
-.pick{display:flex;gap:6px;min-height:52px;align-items:center}
-.pick .cd{width:58px;cursor:default}
+.pick{display:flex;gap:8px;min-height:86px;align-items:center;flex-wrap:wrap}
+.pick .cd{width:58px;flex:none;cursor:default}
 svg.lp{width:100%;max-width:720px;display:block;margin:0 auto;touch-action:manipulation;user-select:none}
 .msg{padding:10px 14px;border-radius:10px;font-weight:700;margin:8px 0}
 .msg.ok{background:#e3f7ec;color:var(--ok)}.msg.bad{background:#fde8e8;color:var(--bad)}.msg.info{background:#e8eefc;color:var(--acc)}
@@ -43,7 +47,7 @@ svg.lp{width:100%;max-width:720px;display:block;margin:0 auto;touch-action:manip
 <script>
 var T = (parseInt(new URLSearchParams(location.search).get('t'), 10) - 1), K = new URLSearchParams(location.search).get('k');
 var S = null, off = 0, have = '', P = {}, busy = false, view = '', curId = '';
-var mem = { marks: [], img: null, imgA: null, r: -1 }, code = { picks: [], q: -1, deck: null, text: null }, loop = { E: {}, w: '', P: null, dirty: false, msg: '' };
+var mem = { marks: [], img: null, imgA: null, r: -1 }, code = { picks: [], q: -9, deck: null, text: null }, loop = { E: {}, w: '', P: null, dirty: false, msg: '' };
 var GN = { mem: '① 기억의 방 — 달라진 그림 찾기', code: '② 비밀 코드', loop: '③ 울타리 치기 (개인전)', rect: '④ 직사각형 세기', eq: '④ 수식 신호등' };
 // 울타리 개인전: 이 기기를 쓰는 모둠원 번호(0~3), 기기에 기억
 var MB = -1; try { var mb0 = parseInt(localStorage.getItem('cm2mb_' + T), 10); if (mb0 >= 0 && mb0 < 4) MB = mb0; } catch (e) {}
@@ -165,17 +169,17 @@ function rCode(c) {
   var A = $('app');
   if (code.q !== c.q) code = { picks: [], q: c.q, deck: code.deck, text: c.text || null };
   if (c.text) code.text = c.text;
-  var qn = c.q < c.nQ - 1 ? (c.q + 1) + '번 문제' : '연장 문제';
+  var qn = c.q < 0 ? '연습 문제 (점수 없음)' : c.q < c.nQ - 1 ? (c.q + 1) + '번 문제' : '연장 문제';
   if (c.ph === 'idle' || !code.text) return A.innerHTML = '<div class="box big">비밀 코드<br><span class="mut" style="font-size:16px">곧 문제가 나옵니다. 칠판의 카드 26장을 미리 살펴보세요.</span></div>' + (code.deck ? '<div class="box"><div class="deck">' + code.deck.map(function (x) { return cardHtml(x); }).join('') + '</div></div>' : '');
   var head = '<div class="box"><div class="row"><b>' + qn + '</b><span class="mut">조건을 모두 만족하는 카드 4장을 찾으세요</span>' + (c.ph === 'open' ? '<span class="timer" style="margin-left:auto" data-t0="' + c.t0 + '" data-dur="' + c.dur + '"></span>' : '') + '</div>' +
     '<ol class="q">' + code.text.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol></div>';
   var st = '';
   if (!c.inn) st = '<div class="msg info">이번 문제는 우리 모둠 차례가 아닙니다.</div>';
-  else if (c.mine) st = '<div class="msg ok">🎉 정답! ' + c.mine.rank + '번째로 맞혔습니다 (+' + [4, 3, 2, 1][c.mine.rank - 1] + '점)</div>';
+  else if (c.mine) st = '<div class="msg ok">🎉 정답! ' + c.mine.rank + '번째로 맞혔습니다 ' + (c.q < 0 ? '(연습이라 점수는 없어요)' : '(+' + [4, 3, 2, 1][c.mine.rank - 1] + '점)') + '</div>';
   else if (c.ph === 'done') st = '<div class="msg bad">마감되었습니다.</div>';
   var ans = c.ph === 'done' && c.ans ? '<div class="box"><b>정답</b><div class="pick">' + c.ans.map(function (n) { return cardHtml(code.deck[n - 1]); }).join('') + '</div></div>' : '';
   var canPick = c.inn && !c.mine && c.ph === 'open';
-  A.innerHTML = head + st + ans + (canPick ? '<div class="box"><div class="row"><b>고른 카드</b><div class="pick" id="pk"></div><span data-lock="' + (c.lock || 0) + '" class="msg bad" style="display:none"></span><button id="cs" style="margin-left:auto">제출</button></div><div class="mut" style="margin-top:6px">틀리면 40초 동안 잠깁니다 · 먼저 맞힌 순서대로 4·3·2·1점</div></div>' : '') +
+  A.innerHTML = head + st + ans + (canPick ? '<div class="box"><div class="row"><b>고른 카드</b><div class="pick" id="pk"></div><span data-lock="' + (c.lock || 0) + '" class="msg bad" style="display:none"></span><button id="cs" style="margin-left:auto">제출</button></div><div class="mut" style="margin-top:6px">' + (c.q < 0 ? '연습 문제 · 점수 없음 · 틀리면 10초 동안 잠깁니다' : '틀리면 40초 동안 잠깁니다 · 먼저 맞힌 순서대로 4·3·2·1점') + '</div></div>' : '') +
     '<div class="box"><div class="deck" id="dk">' + code.deck.map(function (x) { return cardHtml(x, code.picks.indexOf(x.n) >= 0 ? 'sel' : ''); }).join('') + '</div></div>';
   if (canPick) {
     drawPicks();
@@ -189,7 +193,7 @@ function codeSend() {
   $('cs').disabled = true;
   run('stuCode', [T, K, S.code.q, code.picks]).then(function (r) {
     if (r.ok) { view = ''; poll(); }
-    else { alertBox('틀렸습니다! 40초 동안 잠깁니다.'); view = ''; poll(); }
+    else { alertBox(S.code.q < 0 ? '틀렸습니다! 10초 동안 잠깁니다.' : '틀렸습니다! 40초 동안 잠깁니다.'); view = ''; poll(); }
   }).catch(function (e) { alertBox(e.message.indexOf('잠김') >= 0 ? '아직 잠겨 있습니다.' : e.message); $('cs').disabled = false; });
 }
 

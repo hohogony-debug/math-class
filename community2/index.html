@@ -34,11 +34,15 @@ td.tn{text-align:left;font-weight:800}
 .chips{display:flex;gap:10px;flex-wrap:wrap}
 .chip{padding:10px 16px;border-radius:12px;background:var(--pan2);border:2px solid var(--line);font-weight:800;font-size:19px}
 .chip.ok{border-color:var(--ok);background:#173a2a}.chip.lk{border-color:var(--bad)}
-.deck{display:grid;grid-template-columns:repeat(13,1fr);gap:8px}
-.cd{border-radius:10px;padding:8px 2px;text-align:center;color:#fff;line-height:1.05;border:4px solid transparent}
-.cd .L{font-size:30px;font-weight:900}.cd .n{font-size:18px;font-weight:800}.cd .s{font-size:26px}
-.cd.hi{border-color:#fff;box-shadow:0 0 0 4px var(--gold);transform:scale(1.08)}
-.c빨강{background:#d9363e}.c파랑{background:#2563c9}.c초록{background:#1f8a4c}.c노랑{background:#e0a800;color:#222}
+.deck{display:grid;grid-template-columns:repeat(13,1fr);gap:10px}
+.cd{position:relative;aspect-ratio:5/7;border-radius:12px;color:#fff;border:1px solid rgba(0,0,0,.35);container-type:inline-size;
+ box-shadow:inset 0 0 0 4px #fdfbf6,inset 0 0 0 5px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.45);
+ background-image:linear-gradient(155deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%,rgba(0,0,0,.12));transition:transform .15s}
+.cd .L{position:absolute;left:14%;top:9%;font-size:24px;font-size:30cqw;font-weight:900;line-height:1}
+.cd .n{position:absolute;right:14%;bottom:9%;font-size:21px;font-size:27cqw;font-weight:900;line-height:1}
+.cd .s{position:absolute;inset:0;display:grid;place-items:center;font-size:36px;font-size:46cqw;line-height:1;text-shadow:0 2px 3px rgba(0,0,0,.25)}
+.cd.hi{transform:translateY(-6px) scale(1.06);box-shadow:inset 0 0 0 4px #fff3c4,inset 0 0 0 5px rgba(0,0,0,.18),0 0 0 4px var(--gold),0 8px 18px rgba(0,0,0,.5)}
+.c빨강{background-color:#d9363e}.c파랑{background-color:#2563c9}.c초록{background-color:#1f8a4c}.c노랑{background-color:#e0a800;color:#222}
 .q{font-size:26px;line-height:1.55;margin:0;padding-left:34px}
 .bar{height:16px;background:var(--pan2);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 .full{position:fixed;inset:0;background:#000;z-index:30;display:none;align-items:center;justify-content:center;flex-direction:column}
@@ -484,24 +488,27 @@ function memStart(r) {
 function tiedTeams(f) { var v = [0, 1, 2, 3].map(f), out = []; v.forEach(function (x, i) { if (v.filter(function (y) { return y === x; }).length > 1) out.push(i); }); return out; }
 
 // ---------- ② 비밀 코드 ----------
+function cQ(q) { return q < 0 ? D.code.prac : D.code.qs[q]; }   // 2026-12-15 연습 문제(q=-1, 점수 없음)
+function cName(q, n) { return q < 0 ? '연습 문제' : q < n - 1 ? (q + 1) + '번 문제' : '연장 문제'; }
 function cardHtml(c, hi) { return '<div class="cd c' + c.c + (hi ? ' hi' : '') + '"><div class="L">' + c.L + '</div><div class="n">' + c.n + '</div><div class="s">' + c.s + '</div></div>'; }
 function drawCode() {
   var c = S.code, n = D.code.qs.length;
-  $('codeQs').innerHTML = D.code.qs.map(function (x, i) { return '<button class="b ' + (c.q === i && S.g === 'code' ? '' : 'g') + '" data-q="' + i + '">' + (i < n - 1 ? (i + 1) + '번' : '연장') + '</button>'; }).join('');
+  $('codeQs').innerHTML = (D.code.prac ? '<button class="b ' + (c.q === -1 && S.g === 'code' ? '' : 'g') + '" data-q="-1">연습</button>' : '') + D.code.qs.map(function (x, i) { return '<button class="b ' + (c.q === i && S.g === 'code' ? '' : 'g') + '" data-q="' + i + '">' + (i < n - 1 ? (i + 1) + '번' : '연장') + '</button>'; }).join('');
   $('codeQs').querySelectorAll('button').forEach(function (b) { b.onclick = function () { codeStart(+b.dataset.q); }; });
   var M = $('codeMain'), hi = [];
   var nq = codeNext();
-  var goBtn = nq.q >= 0 ? '<button class="b go" id="codeGo">▶ ' + (nq.q < n - 1 ? (nq.q + 1) + '번 문제' : '연장 문제') + ' 열기</button>' : '<button class="b y go" id="codeNextG">◀ 게임 선택으로 (다음: ③ 울타리 치기)</button>';
-  if (S.g !== 'code' || c.ph === 'idle') M.innerHTML = '<div class="gorow">' + goBtn + '<span class="mut" style="font-size:20px">태블릿과 칠판에 조건이 나옵니다 · 4분 · 먼저 맞힌 모둠부터 4·3·2·1점 · 틀리면 40초 잠김</span></div>';
+  var goBtn = nq.q !== null ? '<button class="b go" id="codeGo">▶ ' + cName(nq.q, n) + ' 열기</button>' + (nq.q < 0 ? '<button class="b g" id="codeSkip">연습 건너뛰고 1번 문제</button>' : '') : '<button class="b y go" id="codeNextG">◀ 게임 선택으로 (다음: ③ 울타리 치기)</button>';
+  if (S.g !== 'code' || c.ph === 'idle') M.innerHTML = '<div class="gorow">' + goBtn + '<span class="mut" style="font-size:20px">' + (nq.q === -1 ? '먼저 연습 문제로 몸풀기 · 조건 2개 · 2분 · 점수 없음 · 틀리면 10초 잠김' : '태블릿과 칠판에 조건이 나옵니다 · 4분 · 먼저 맞힌 모둠부터 4·3·2·1점 · 틀리면 40초 잠김') + '</span></div>';
   else {
-    M.innerHTML = '<div class="row"><h2 style="margin:0">' + (c.q < n - 1 ? (c.q + 1) + '번 문제' : '연장 문제') + '</h2>' + (c.ph === 'open' ? '<span class="timer" style="margin-left:auto;font-size:54px" data-t0="' + c.t0 + '" data-dur="' + c.dur + '"></span><button class="b g" id="cMore">+1분</button><button class="b r" id="cClose">마감</button>' : '<span class="mut" style="margin-left:auto">마감</span>') + '</div>' +
-      '<ol class="q">' + D.code.qs[c.q].text.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
+    M.innerHTML = '<div class="row"><h2 style="margin:0">' + cName(c.q, n) + (c.q < 0 ? ' <span class="mut" style="font-size:22px">점수 없음</span>' : '') + '</h2>' + (c.ph === 'open' ? '<span class="timer" style="margin-left:auto;font-size:54px" data-t0="' + c.t0 + '" data-dur="' + c.dur + '"></span><button class="b g" id="cMore">+1분</button><button class="b r" id="cClose">마감</button>' : '<span class="mut" style="margin-left:auto">마감</span>') + '</div>' +
+      '<ol class="q">' + cQ(c.q).text.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
       '<div class="chips" style="margin-top:14px">' + c.who.map(function (t) { var i = c.solved.findIndex(function (x) { return x.t === t; }), lk = (c.lock[t] || 0) > nowS(); return '<span class="chip ' + (i >= 0 ? 'ok' : lk ? 'lk' : '') + '">' + nm(t) + (i >= 0 ? ' ✅ ' + (i + 1) + '등 (' + fmt(Math.round(c.solved[i].at / 1000)) + ')' : lk ? ' 🔒 잠김' : '') + (c.wrong[t] ? ' · 오답 ' + c.wrong[t] : '') + '</span>'; }).join('') + '</div>' +
       (c.ph === 'done' ? '<div id="cAns" style="margin-top:14px"></div><div class="gorow">' + goBtn + '</div>' : '');
     if (c.ph === 'done') ans('code', c.q).then(function (a) { var el = $('cAns'); if (!el) return; el.innerHTML = '<h3>정답</h3><div class="row">' + a.ans.map(function (k) { return '<div style="width:90px">' + cardHtml(D.code.deck[k - 1], true) + '</div>'; }).join('') + '</div>'; drawDeck(a.ans); });
     if ($('cMore')) { $('cMore').onclick = function () { act('codeMore'); }; $('cClose').onclick = function () { act('codeDone'); }; }
   }
   if ($('codeGo')) $('codeGo').onclick = function () { codeGo(nq.q, nq.who); };
+  if ($('codeSkip')) $('codeSkip').onclick = function () { codeGo(0, [0, 1, 2, 3]); };
   if ($('codeNextG')) $('codeNextG').onclick = lobbyOpen;
   {
   }
@@ -510,20 +517,21 @@ function drawCode() {
   $('codeTable').innerHTML = '<table><tr><th></th>' + D.code.qs.map(function (x, i) { return '<th>' + (i < n - 1 ? (i + 1) + '번' : '연장') + '</th>'; }).join('') + '<th>조정</th><th>합계</th><th>순위</th></tr>' + rows.join('') + '</table>';
 }
 function codeDoneQ(q) { return S.code.pts.some(function (p) { return p[q] !== undefined; }); }
-function codeNext() {   // 아직 안 한 문제 → 다 했으면 동점일 때만 연장 → 없으면 -1
+function codeNext() {   // 연습(한 번도 안 했으면) → 아직 안 한 문제 → 다 했으면 동점일 때만 연장 → 없으면 null
   var n = D.code.qs.length;
+  if (D.code.prac && !S.code.prac && !codeDoneQ(0)) return { q: -1, who: [0, 1, 2, 3] };
   for (var q = 0; q < n - 1; q++) if (!codeDoneQ(q)) return { q: q, who: [0, 1, 2, 3] };
   var tie = tiedTeams(codeRaw);
   if (!codeDoneQ(n - 1) && tie.length) return { q: n - 1, who: tie };
-  return { q: -1 };
+  return { q: null };
 }
-function codeGo(q, who) { act('codeOpen', { q: q, who: who, dur: 240 }).then(function () { if (HV.readQ) readQuestion(q); }); }
+function codeGo(q, who) { act('codeOpen', { q: q, who: who, dur: q < 0 ? 120 : 240 }).then(function () { if (HV.readQ) readQuestion(q); }); }
 function drawDeck(h) { $('codeDeck').innerHTML = D.code.deck.map(function (c) { return cardHtml(c, h.indexOf(c.n) >= 0); }).join(''); }
 function codeStart(q) {
   var n = D.code.qs.length, def = q === n - 1 ? tiedTeams(codeRaw) : [0, 1, 2, 3];
   var body = '<div class="mut" style="margin-bottom:8px">참가 모둠</div>' + [0, 1, 2, 3].map(function (t) { return '<label style="display:block;font-size:20px;margin:6px 0"><input type="checkbox" class="who" value="' + t + '" ' + (def.indexOf(t) >= 0 ? 'checked' : '') + '> ' + esc(S.names[t]) + '</label>'; }).join('') +
-    '<div class="row" style="margin-top:10px">제한 시간 <input id="cDur" value="240" style="width:90px"> 초</div>';
-  modal((q < n - 1 ? (q + 1) + '번' : '연장') + ' 문제 열기', body).then(function (y) {
+    '<div class="row" style="margin-top:10px">제한 시간 <input id="cDur" value="' + (q < 0 ? 120 : 240) + '" style="width:90px"> 초</div>';
+  modal(cName(q, n) + ' 열기', body).then(function (y) {
     if (!y) return;
     var who = [].slice.call(document.querySelectorAll('.who:checked')).map(function (i) { return +i.value; });
     act('codeOpen', { q: q, who: who, dur: +$('cDur').value || 240 }).then(function () { if (HV.readQ) readQuestion(q); });
@@ -955,8 +963,8 @@ function miniNext() {
 }
 var ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째'];
 function readQuestion(q) {
-  var n = D.code.qs.length, Q = D.code.qs[q];
-  var L = [(q < n - 1 ? (q + 1) + '번 문제입니다.' : '연장 문제입니다.')];
+  var n = D.code.qs.length, Q = cQ(q);
+  var L = [cName(q, n) + '입니다.'];
   Q.text.forEach(function (t, i) { L.push((ORD[i] || (i + 1) + '번째') + ', ' + t); });
   L.push('이 조건을 모두 만족하는 카드 네 장을 찾으십시오.');
   miniSay(L);
