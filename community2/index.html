@@ -133,6 +133,38 @@ input{font:inherit;font-size:20px;padding:10px 12px;border-radius:10px;border:1p
 .lbot button{font:inherit;font-size:18px;font-weight:700;background:#1b1b22d0;color:#ddd;border:1px solid #444;border-radius:12px;padding:10px 18px;cursor:pointer}
 body.kiosk header{display:none}
 #kbar{display:none}
+/* 2026-12-15 업그레이드(아내분 '졸업 플랜' 화면에서 가져온 장점): 아래 점수 띠 · 진행 순서 · 큰 중간 순위 */
+#sbar{display:none}
+body.kiosk.hasD #sbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:49;justify-content:center;gap:1.4vw;padding:8px 2vw 10px;background:linear-gradient(0deg,#05070ef8 60%,#05070e00);pointer-events:none}
+body.onfull #sbar{display:none!important}
+body.onres #sbar,body.onmemans #sbar{display:none!important}
+body.kiosk main{padding-bottom:96px}
+.sb{display:flex;align-items:center;gap:12px;min-width:15vw;padding:8px 18px;border-radius:14px;background:#151d38e8;border:2px solid var(--line);color:#eef2ff}
+.sb .bar{width:8px;align-self:stretch;border-radius:4px}
+.sb .n{font-size:20px;font-weight:800}
+.sb .v{margin-left:auto;font-size:32px;font-weight:900}
+.sb .v small{font-size:14px;font-weight:700;color:var(--mut);margin-left:3px}
+.sb .r{font-size:15px;font-weight:900;color:#222;background:var(--gold);border-radius:8px;padding:2px 8px}
+.sb .r.x{background:#3a4470;color:#cfd6f5}
+.sb .a{font-size:13px;color:var(--mut);display:block;font-weight:600}
+#ksteps{display:flex;gap:6px;align-items:center;margin-left:12px;flex-wrap:wrap}
+#ksteps button{font-size:15px!important;padding:6px 12px!important;border-radius:999px!important;color:var(--mut)!important}
+#ksteps button.done{color:#8ff0bd!important;border-color:#2b6b4c!important}
+#ksteps button.cur{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+#ksteps i{color:#4a557f;font-style:normal}
+.midov{position:fixed;inset:0;z-index:58;display:none;background:radial-gradient(ellipse at 50% 30%,#1c2647 0%,#05070e 75%);color:#eee;flex-direction:column;align-items:center;justify-content:center;padding:3vh 4vw}
+.midov.on{display:flex}
+.midov .mh{font-size:max(28px,3.2vw);font-weight:900;padding:.4vh 3vw;border:2px solid #c9a24a;border-radius:14px;background:#2a1f4a;color:#fff;margin-bottom:3vh}
+.midov .ml{width:min(92vw,1300px);display:flex;flex-direction:column;gap:1.4vh}
+.midov .mr{display:flex;align-items:center;gap:2vw;padding:1.6vh 2vw;border-radius:16px;background:#151d38;border:2px solid #2a3560;font-size:max(20px,2vw);font-weight:800}
+.midov .mr.top{border-color:#c9a24a;background:linear-gradient(90deg,#3a2c00,#151d38 70%)}
+.midov .mr .k{width:5vw;color:var(--gold);font-size:max(24px,2.6vw);font-weight:900}
+.midov .mr .gp{margin-left:auto;display:flex;gap:1.2vw;color:var(--mut);font-size:max(14px,1.2vw);font-weight:700}
+.midov .mr .gp span b{color:#eef2ff;font-size:max(18px,1.6vw);margin-left:4px}
+.midov .mr .tt{width:8vw;text-align:right;font-size:max(30px,3.2vw);font-weight:900}
+.midov .mr .tt small{font-size:max(14px,1.1vw);color:var(--mut);margin-left:4px}
+.midov .mf{margin-top:2.4vh;color:var(--mut);font-size:max(15px,1.3vw);text-align:center}
+.midov .mx{position:absolute;right:2vw;top:2vh;font:inherit;font-size:20px;font-weight:700;background:#1b1b22;color:#eee;border:1px solid #555;border-radius:12px;padding:10px 18px;cursor:pointer}
 body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:center;gap:14px;padding:10px 18px;background:#05070ef0;border-bottom:1px solid var(--line)}
 #kbar button{font:inherit;font-size:18px;font-weight:700;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 16px;cursor:pointer}
 #kbar b{font-size:24px}
@@ -161,7 +193,7 @@ body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:cente
 <header><h1>커뮤니티 Part 2 · 최종전</h1>
 <button class="tab on" data-s="home">규칙</button><button class="tab" data-s="mem">① 기억의 방</button><button class="tab" data-s="code">② 비밀 코드</button><button class="tab" data-s="loop">③ 울타리 치기</button><button class="tab" data-s="eq">④ 수식 신호등</button><button class="tab" data-s="res">결과</button><button class="tab" data-s="set">설정</button>
 <button class="b g" id="hQR" style="margin-left:auto">📱 모둠 QR</button><button class="b y" id="toLobby">🎮 게임 화면</button><span id="conn">🔌 PIN 넣기</span></header>
-<div id="kbar"><button id="kBack">◀ 게임 선택</button><b id="kTitle"></b><span style="margin-left:auto" id="kConn"></span><button id="kQR">📱 모둠 QR</button><button id="kAdmin">⚙ 관리</button></div>
+<div id="kbar"><button id="kBack">◀ 게임 선택</button><b id="kTitle"></b><div id="ksteps"></div><span style="margin-left:auto" id="kConn"></span><button id="kMid">📊 중간 순위</button><button id="kQR">📱 모둠 QR</button><button id="kAdmin">⚙ 관리</button></div>
 <main>
 <!-- 규칙 -->
 <section class="sec on" id="s-home">
@@ -247,7 +279,9 @@ body.kiosk #kbar{display:flex;position:sticky;top:0;z-index:20;align-items:cente
 <div class="side"><div class="ttl" id="hTtl"></div><div class="big" id="hBig"></div><div class="sub" id="hSub"></div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="pg" id="hPg"></div>
 <div class="ctl"><button id="hPrev">◀ 이전</button><button id="hNext">다음 ▶</button><button id="hSkip">건너뛰기 ⏭</button><button id="hStop">✕</button></div></div>
-<div class="lobby" id="lobby"><div class="lbg" id="lBg"></div><div class="lin"><div class="lt">FINAL GAME</div><div class="lh">게임을 선택하십시오</div><div class="lcards" id="lCards"></div><div class="lbot"><button id="lQR">📱 모둠 QR</button><button id="lIntro">🎭 오프닝 다시</button><button id="lRes">🏆 최종 순위 발표</button><button id="lAdmin">⚙ 관리 화면</button></div></div></div>
+<div class="lobby" id="lobby"><div class="lbg" id="lBg"></div><div class="lin"><div class="lt">FINAL GAME</div><div class="lh">게임을 선택하십시오</div><div class="lcards" id="lCards"></div><div class="lbot"><button id="lQR">📱 모둠 QR</button><button id="lMid">📊 중간 순위</button><button id="lIntro">🎭 오프닝 다시</button><button id="lRes">🏆 최종 순위 발표</button><button id="lAdmin">⚙ 관리 화면</button></div></div></div>
+<div id="sbar"></div>
+<div class="midov" id="midov"><button class="mx" id="midX">✕ 닫기</button><div class="mh">현재 순위</div><div class="ml" id="midL"></div><div class="mf" id="midF"></div></div>
 <div class="qrov" id="qrov"><button class="qx" id="qrX">✕ 닫기</button><div class="qh">모둠 QR — 늦게 온 학생은 자기 모둠 QR로 들어오세요<span>QR을 누르면 그 모둠만 크게 · Esc 또는 ✕로 닫기</span></div><div class="qg" id="qrG"></div></div>
 <div class="mini" id="mini"><div class="mt" id="miniT"></div><div class="mf" id="miniFig"></div></div>
 <script>
@@ -314,12 +348,13 @@ function auto() {
   var rx = S.rect;
   if (S.g === 'rect' && rx.ph === 'open' && (nowS() > rx.t0 + rx.dur * 1000 + 3500 || rx.who.every(function (t) { return rx.solved.some(function (v) { return v.t === t; }) || rx.wrong[t] !== undefined; }))) { autoBusy = true; act('rectDone').then(function () { autoBusy = false; }); }
 }
-function full(on, src, t) { $('full').style.display = on ? 'flex' : 'none'; if (on) { if ($('fullI').src !== src) $('fullI').src = src; $('fullT').textContent = '외우세요 · ' + t; } }
+function full(on, src, t) { $('full').style.display = on ? 'flex' : 'none'; document.body.classList.toggle('onfull', !!on); if (on) { if ($('fullI').src !== src) $('fullI').src = src; $('fullT').textContent = '외우세요 · ' + t; } }
 
 function draw() {
   if (!S) return;
   var key = tab + JSON.stringify([S.g, S.mem.r, S.mem.ph, Object.keys(S.mem.subs), S.code.q, S.code.ph, S.code.solved, S.code.lock, S.loop.w, S.loop.ph, S.loop.done, S.loop.lock, S.prog, S.names, S.adj, S.rev, S.rect && [S.rect.q, S.rect.ph, S.rect.solved, S.rect.wrong, S.rect.pts], S.eq && [S.eq.q, S.eq.ph, S.eq.solved, S.eq.g, S.eq.pts]]);
   if (key === last) return; last = key;
+  drawBar();
   if (tab === 'home') drawMini();
   if (tab === 'mem') drawMem();
   if (tab === 'code') drawCode();
@@ -864,7 +899,7 @@ $('hSkip').onclick = function (e) { e.stopPropagation(); hostSkip(); };
 function hostSkip() { var k = H.key; hostClose(); afterNar(k); }
 // 설명이 끝나면(또는 건너뛰면) 바로 다음 단계로: 오프닝 → 기억의 방 설명 → 기억의 방 화면 / 게임 설명 → 그 게임 화면
 var GNAME = { home: '규칙', mem: '① 기억의 방', code: '② 비밀 코드', loop: '③ 울타리 치기', rect: '④ 직사각형 세기', eq: '④ 수식 신호등', res: '결과', set: '설정' };
-function gotoTab(s) { var b = document.querySelector('.tab[data-s="' + s + '"]'); if (b) b.click(); $('kTitle').textContent = GNAME[s] || ''; }
+function gotoTab(s) { var b = document.querySelector('.tab[data-s="' + s + '"]'); if (b) b.click(); $('kTitle').textContent = GNAME[s] || ''; if (D && S) drawSteps(); }
 function afterNar(k) {
   if (k === 'intro') lobbyOpen();
   else if (k === 'mem' || k === 'code' || k === 'loop' || k === 'rect' || k === 'eq') gotoTab(k);
@@ -951,7 +986,7 @@ function drawLobby() {
   }).join('');
   $('lCards').querySelectorAll('.lcard').forEach(function (c) { c.onclick = function () { pickGame(c.dataset.g); }; });
 }
-function lobbyOpen() { hostClose(); document.body.classList.add('kiosk'); $('lobby').classList.add('on'); drawLobby(); setTimeout(function () { if ($('lobby').classList.contains('on')) drawLobby(); }, 1200); }
+function lobbyOpen() { hostClose(); document.body.classList.add('kiosk'); $('lobby').classList.add('on'); drawLobby(); if (D && S) drawSteps(); setTimeout(function () { if ($('lobby').classList.contains('on')) drawLobby(); }, 1200); }
 function lobbyClose() { $('lobby').classList.remove('on'); }
 function pickGame(g) {
   if (!D) { AFTERPIN = function () { pickGame(g); }; askPin(); return; }
@@ -968,6 +1003,53 @@ setInterval(function () { $('kConn').textContent = D ? ($('conn').className === 
 // 링크를 열면 바로 오프닝 (진행자 그림을 받을 때까지 잠깐 기다림). 소리가 막히면 '화면을 누르면 시작'.
 document.body.classList.add('kiosk');
 (function () { var t0 = Date.now(); (function w() { if (HOSTBG || !window.API_URL || Date.now() - t0 > 2500) hostOpen('intro'); else setTimeout(w, 100); })(); })();
+
+// ---------- 아래 점수 띠 · 진행 순서 · 중간 순위 (2026-12-15) ----------
+function anyPlayed() { return [0, 1, 2, 3].some(played); }
+function drawBar() {
+  if (!S || !D) return;
+  document.body.classList.add('hasD');
+  var tot = totals(), fr = finalRanks(), any = anyPlayed();
+  $('sbar').innerHTML = [0, 1, 2, 3].map(function (t) {
+    return '<div class="sb" style="border-color:' + TC[t] + '"><span class="bar" style="background:' + TC[t] + '"></span><div><span class="n">' + esc(S.names[t]) + '</span>' +
+      (window.ACC0 ? '<span class="a">누적 ' + ACC0[t] + '</span>' : '') + '</div>' + (any ? '<span class="r' + (fr[t] === 1 ? '' : ' x') + '">' + fr[t] + '위</span>' : '') +
+      '<span class="v">' + tot[t] + '<small>점</small></span></div>';
+  }).join('');
+  drawSteps();
+  if ($('midov').classList.contains('on')) drawMid();
+}
+function drawSteps() {
+  var lob = $('lobby').classList.contains('on'), h = [];
+  document.body.classList.toggle('onres', !lob && tab === 'res');
+  document.body.classList.toggle('onmemans', !lob && tab === 'mem' && S.mem.ph === 'done');   // 기억의 방 정답 그림 아래쪽을 가리지 않게   // 최종 발표 화면에서는 점수 띠를 숨겨 순위를 미리 보이지 않게
+  h.push('<button data-k="intro">오프닝</button>');
+  LG.forEach(function (x, i) {
+    var st = lobbyStat(x[0]);
+    h.push('<i>›</i><button data-k="' + x[0] + '" class="' + (!lob && tab === x[0] ? 'cur' : st[1] ? 'done' : '') + '">' + ['①', '②', '③', '④'][i] + ' ' + x[2] + (st[1] ? ' ✓' : '') + '</button>');
+  });
+  h.push('<i>›</i><button data-k="res" class="' + (!lob && tab === 'res' ? 'cur' : '') + '">🏆 발표</button>');
+  $('ksteps').innerHTML = h.join('');
+  $('ksteps').querySelectorAll('button').forEach(function (b) {
+    b.onclick = function () { var k = b.dataset.k; if (k === 'intro') { lobbyClose(); hostOpen('intro'); } else if (k === 'res') { lobbyClose(); gotoTab('res'); } else pickGame(k); };
+  });
+}
+function drawMid() {
+  var g = gameRanks(), tot = totals(), fr = finalRanks(), order = [0, 1, 2, 3].sort(function (a, b) { return fr[a] - fr[b] || a - b; });
+  $('midL').innerHTML = order.map(function (t) {
+    return '<div class="mr' + (fr[t] === 1 && anyPlayed() ? ' top' : '') + '"><span class="k">' + fr[t] + '위</span>' + nm(t) +
+      '<span class="gp">' + LG.map(function (x, i) { var ii = [0, 1, 2, 3][i], r = g[ii]; return '<span>' + ['①', '②', '③', '④'][i] + '<b>' + (played(ii) && r[t] ? pts(r[t]) : '·') + '</b></span>'; }).join('') + '</span>' +
+      '<span class="tt">' + tot[t] + '<small>점</small></span></div>';
+  }).join('');
+  $('midF').innerHTML = '게임마다 1위 4점 · 2위 3점 · 3위 2점 · 4위 1점' + (window.ACC0 ? ' · 최종 1~4위는 누적 +20 · +15 · +10 · +5' : '');
+}
+function midOpen() {
+  if (!D) { AFTERPIN = midOpen; askPin(); return; }
+  drawMid(); $('midov').classList.add('on');
+}
+function midClose() { $('midov').classList.remove('on'); }
+$('kMid').onclick = midOpen; $('lMid').onclick = midOpen; $('midX').onclick = midClose;
+$('midov').onclick = function (e) { if (e.target === $('midov')) midClose(); };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('midov').classList.contains('on')) midClose(); });
 
 // ---------- 모둠 QR 띄우기 ----------
 function qrOpen() {
